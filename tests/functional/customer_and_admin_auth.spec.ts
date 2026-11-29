@@ -52,6 +52,8 @@ function getCookieValue(cookieHeader: string, name: string) {
 }
 
 async function primeCsrf(existingCookie = '') {
+  const existingToken = getCookieValue(existingCookie, 'XSRF-TOKEN')
+  if (existingToken) return { cookieHeader: existingCookie, xsrfToken: existingToken }
   const response = await fetch(`${baseUrl}/api/csrf`, {
     headers: existingCookie ? { Cookie: existingCookie } : undefined,
   })
@@ -452,20 +454,32 @@ test.group('customer registration and admin authorization', (group) => {
   })
 
   test('it rate limits repeated customer submissions', async () => {
+    // One legitimate client keeps its session/token, as the frontend does.
+    let cookie = ''
     for (let attempt = 1; attempt <= 20; attempt++) {
-      const { response } = await postJson('/api/customers', {
-        name: `Cliente ${attempt}`,
-        phone: '(11) 98888-0000',
-      })
+      const result = await postJson(
+        '/api/customers',
+        {
+          name: `Cliente ${attempt}`,
+          phone: '(11) 98888-0000',
+        },
+        cookie
+      )
+      const { response } = result
+      cookie = result.cookieHeader
 
       assert.equal(response.status, 200)
       assert.deepEqual(await response.json(), publicRegistrationResponse)
     }
 
-    const { response } = await postJson('/api/customers', {
-      name: 'Cliente bloqueado',
-      phone: '(11) 98888-0000',
-    })
+    const { response } = await postJson(
+      '/api/customers',
+      {
+        name: 'Cliente bloqueado',
+        phone: '(11) 98888-0000',
+      },
+      cookie
+    )
 
     assert.equal(response.status, 429)
     assert.notEqual(response.headers.get('retry-after'), null)

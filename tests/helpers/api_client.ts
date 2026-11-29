@@ -33,9 +33,14 @@ async function writeJson(
   cookie = '',
   accept = 'application/json'
 ) {
-  const prime = await getJson('/api/csrf', cookie)
-  assert.equal(prime.status, 200)
-  const csrfCookie = mergeCookies(cookie, prime)
+  // Match the frontend: reuse an existing XSRF cookie instead of bootstrapping
+  // again before every write. Keep token failures visible; do not auto-retry.
+  let csrfCookie = cookie
+  if (!cookie.split(/;\s*/).some((item) => item.startsWith('XSRF-TOKEN='))) {
+    const prime = await getJson('/api/csrf', cookie)
+    assert.equal(prime.status, 200)
+    csrfCookie = mergeCookies(cookie, prime)
+  }
   const token = csrfCookie.split(/;\s*/).find((item) => item.startsWith('XSRF-TOKEN='))
   assert.ok(token)
   const response = await fetch(`${baseUrl}${path}`, {
