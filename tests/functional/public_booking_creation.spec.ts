@@ -44,8 +44,9 @@ type BookingResponse = {
   }
   message?: string
 }
-async function submit(data: unknown = input(), status = 201) {
-  const result = await postJson(path, data, '', 'text/html')
+async function submit(data: unknown = input(), status = 201, client?: { cookie: string }) {
+  const result = await postJson(path, data, client?.cookie ?? '', 'text/html')
+  if (client) client.cookie = result.cookie
   assert.equal(result.response.status, status)
   assert.equal(result.response.headers.get('cache-control'), 'no-store')
   assert.ok(result.response.headers.get('content-type')?.includes('application/json'))
@@ -453,16 +454,21 @@ test.group('public booking creation', (group) => {
     }
     const lookupLimited = await getJson(`/api/availability?date=${date}`)
     assert.equal(lookupLimited.status, 429)
-    await submit()
-    for (let index = 1; index < 10; index++) await submit({}, 422)
-    const limited = await postJson(path, input())
+    const client = { cookie: '' }
+    await submit(input(), 201, client)
+    for (let index = 1; index < 10; index++) await submit({}, 422, client)
+    const limited = await postJson(path, input(), client.cookie)
     assert.equal(limited.response.status, 429)
     assert.equal(limited.response.headers.get('cache-control'), 'no-store')
     assert.ok(Number(limited.response.headers.get('retry-after')) >= 1)
-    const customer = await postJson('/api/customers', {
-      name: 'Cliente separado',
-      phone: '71977777777',
-    })
+    const customer = await postJson(
+      '/api/customers',
+      {
+        name: 'Cliente separado',
+        phone: '71977777777',
+      },
+      limited.cookie
+    )
     assert.equal(customer.response.status, 200)
     const catalogue = await getJson('/api/services')
     assert.equal(catalogue.status, 200)

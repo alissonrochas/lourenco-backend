@@ -22,8 +22,8 @@ const input = () => ({
   name: 'Synthetic public contact',
   phone: '(71) 99999-9999',
 })
-async function submit(patch: Record<string, unknown> = {}, status = 201) {
-  const result = await postJson('/api/bookings', { ...input(), ...patch })
+async function submit(patch: Record<string, unknown> = {}, status = 201, cookie = '') {
+  const result = await postJson('/api/bookings', { ...input(), ...patch }, cookie)
   assert.equal(result.response.status, status)
   assert.equal(result.response.headers.get('cache-control'), 'no-store')
   assert.ok(result.response.headers.get('content-type')?.includes('application/json'))
@@ -239,8 +239,12 @@ test.group('public booking admission HTTP contract and privacy', (group) => {
       body: JSON.stringify(input()),
     })
     assert.equal(noCsrf.status, 403)
-    for (let i = 0; i < 10; i++) await submit({ localDate: '2099-01-01' }, 422)
-    const limited = await submit({}, 429)
+    let cookie = ''
+    for (let i = 0; i < 10; i++) {
+      const result = await submit({ localDate: '2099-01-01' }, 422, cookie)
+      cookie = result.cookie
+    }
+    const limited = await submit({}, 429, cookie)
     assert.ok(Number(limited.response.headers.get('retry-after')) > 0)
     assert.deepEqual(await rows(), { customers: [], bookings: [] })
   })

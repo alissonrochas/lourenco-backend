@@ -3,7 +3,7 @@ import { test } from '@japa/runner'
 import db from '@adonisjs/lucid/services/db'
 import User from '#models/user'
 import { RATE_LIMITER_CAPACITY, rateLimiter, resetRateLimiter } from '#services/rate_limiter'
-import { baseUrl, getJson, postJson } from '#tests/helpers/api_client'
+import { baseUrl, getJson, postJson, mergeCookies } from '#tests/helpers/api_client'
 
 const password = 'OnlySyntheticTestPassword'
 const email = 'rate-admin@example.test'
@@ -31,7 +31,8 @@ test.group('login limiter memory regression with real HTTP and isolated SQLite',
       assert.equal(result.response.status, 401)
       cookie = result.cookie
     }
-    assert.equal(rateLimiter.size, 31)
+    // 30 email keys + login IP + the independent pre-session CSRF IP budget.
+    assert.equal(rateLimiter.size, 32)
     const before = rateLimiter.size
     for (let i = 0; i < 40; i++) {
       const result = await postJson(
@@ -98,18 +99,26 @@ test.group('login limiter memory regression with real HTTP and isolated SQLite',
   })
   test('the production capacity stays bounded and every consumer refuses untracked traffic at saturation', async () => {
     assert.equal(RATE_LIMITER_CAPACITY, 10000)
+    const csrf = await getJson('/api/csrf')
+    assert.equal(csrf.status, 200)
+    const cookie = mergeCookies('', csrf)
     rateLimiter.check('still-blocked', 1, 60000)
-    let admitted = 1
+    // Include the pre-session CSRF budget already allocated by the legitimate client.
+    let admitted = 2
     for (let i = 0; i < 20000; i++)
       if (rateLimiter.check(`capacity-${i}`, 1, 60000).allowed) admitted++
     assert.equal(admitted, RATE_LIMITER_CAPACITY)
     assert.equal(rateLimiter.size, RATE_LIMITER_CAPACITY)
     const availability = await getJson('/api/availability?date=2099-01-01')
     assert.equal(availability.status, 429)
-    const customer = await postJson('/api/customers', {
-      name: 'Synthetic customer',
-      phone: '0000000000',
-    })
+    const customer = await postJson(
+      '/api/customers',
+      {
+        name: 'Synthetic customer',
+        phone: '0000000000',
+      },
+      cookie
+    )
     assert.equal(customer.response.status, 429)
     const booking = await postJson(
       '/api/bookings',

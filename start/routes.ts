@@ -8,6 +8,7 @@
 */
 
 import { middleware } from '#start/kernel'
+import { CSRF_BOOTSTRAP_ROUTE } from '#middleware/csrf_bootstrap_rate_limit_middleware'
 import { PUBLIC_AVAILABILITY_ROUTE } from '#middleware/availability_state_middleware'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
@@ -98,4 +99,4 @@ router
   })
   .use(middleware.adminAuth())
 
-router.get('/api/csrf', ({ response }) => response.json({ ok: true }))
+router.get('/api/csrf', ({ response }) => response.json({ ok: true })).as(CSRF_BOOTSTRAP_ROUTE)

@@ -36,6 +36,7 @@ server.use([
  * requests with a registered route.
  */
 router.use([
+  () => import('#middleware/csrf_bootstrap_rate_limit_middleware'),
   () => import('@adonisjs/core/bodyparser_middleware'),
   () =>
     import('#middleware/availability_state_middleware').then((module) => ({
