@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import type { Infer } from '@vinejs/vine/types'
 import { SCHEDULE_STEP_MINUTES } from '#services/booking_availability_engine'
+import { MAX_BOOKING_SERVICES } from '#services/booking_services'
 import { isLocalCalendarDate } from '#services/calendar_exception_rules'
 import { isValidPhone } from '#services/phone'
 
@@ -22,13 +23,13 @@ const shape = vine.createRule((value, allowed: string[], field) => {
 
 const id = () => vine.number({ strict: true }).withoutDecimals().min(1).max(Number.MAX_SAFE_INTEGER)
 const choice = () => ({
-  serviceId: id(),
+  serviceIds: vine.array(id()).minLength(1).maxLength(MAX_BOOKING_SERVICES).distinct(),
   localDate: vine.string().use(realDate()),
   startsAtMinute: vine
     .number({ strict: true })
     .withoutDecimals()
     .min(0)
-    .max(1380)
+    .max(1410)
     .use(scheduleStep()),
 })
 
@@ -45,7 +46,7 @@ export const createBookingValidator = vine.create(
         .regex(/^[0-9()+\-\s]+$/)
         .use(phone()),
     })
-    .use(shape(['serviceId', 'localDate', 'startsAtMinute', 'name', 'phone']))
+    .use(shape(['serviceIds', 'localDate', 'startsAtMinute', 'name', 'phone']))
 )
 export type CreateBookingInput = Infer<typeof createBookingValidator>
 
@@ -53,6 +54,6 @@ export type CreateBookingInput = Infer<typeof createBookingValidator>
 export const createAdminBookingValidator = vine.create(
   vine
     .object({ ...choice(), customerId: id() })
-    .use(shape(['serviceId', 'localDate', 'startsAtMinute', 'customerId']))
+    .use(shape(['serviceIds', 'localDate', 'startsAtMinute', 'customerId']))
 )
 export type CreateAdminBookingInput = Infer<typeof createAdminBookingValidator>

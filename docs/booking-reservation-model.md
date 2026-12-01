@@ -12,19 +12,21 @@ Compatível com [booking-mvp-plan.md](booking-mvp-plan.md), [booking-availabilit
 | --- | --- | --- |
 | id | id | PK inteira gerada pelo banco |
 | customer_id | customerId | FK obrigatória para customers |
-| service_id | serviceId | FK obrigatória para services |
+| service_id | serviceId | FK obrigatória para services: o primeiro serviço escolhido |
 | starts_at_utc | startsAtUtc | Inteiro Unix em milissegundos, obrigatório |
-| ends_at_utc | endsAtUtc | Mesmo formato, exatamente início + 3.600.000 |
+| ends_at_utc | endsAtUtc | Mesmo formato, início + múltiplo de 30 minutos, até 24 horas |
 | local_date | localDate | Data gregoriana real YYYY-MM-DD |
-| starts_at_minute | startsAtMinute | Inteiro 0–1380, múltiplo de 10 |
+| starts_at_minute | startsAtMinute | Inteiro 0–1410, múltiplo de 10 |
 | status | status | confirmed ou cancelled, default confirmed |
-| service_name_snapshot | serviceNameSnapshot | Nome obrigatório, 2–120 caracteres após trim |
-| service_price_cents_snapshot | servicePriceCentsSnapshot | Inteiro 0–Number.MAX_SAFE_INTEGER |
+| service_name_snapshot | serviceNameSnapshot | Nomes unidos por ` + `, 2–1300 caracteres após trim |
+| service_price_cents_snapshot | servicePriceCentsSnapshot | Soma dos preços, inteiro 0–Number.MAX_SAFE_INTEGER |
 | cancelled_at_utc | cancelledAtUtc | Instante de cancelamento no mesmo formato UTC, nullable |
 | cancelled_by_user_id | cancelledByUserId | FK nullable para users, ator administrativo do cancelamento |
 | cancellation_reason | cancellationReason | Texto nullable de auditoria, não público |
 | created_at | createdAt | Timestamp Lucid obrigatório, autoCreate |
 | updated_at | updatedAt | Timestamp Lucid obrigatório, autoCreate/autoUpdate |
+
+A tabela `booking_services` (migration `1796256000000`) guarda cada serviço da reserva: booking_id (CASCADE), service_id (RESTRICT), position de 1 a 10 e snapshots de nome e preço. As reservas anteriores entram nela na posição 1. O rollback é recusado se houver reserva com mais de um serviço ou com duração diferente de 60 minutos.
 
 Não são duplicados nome ou telefone do cliente. A reserva referencia o Customer existente e não cria uma segunda tabela de pessoas. Relações belongsTo: customer, service e cancelledBy (esta última usa foreignKey explícita).
 
@@ -59,10 +61,10 @@ localDate e startsAtMinute preservam o horário escolhido na agenda, em **Americ
 Antes de salvar, o model valida:
 
 - Data local real com o helper gregoriano existente, incluindo anos bissextos.
-- Instantes e minuto local inteiros, com duração exata de 60 minutos.
+- Instantes e minuto local inteiros, com duração múltipla de 30 minutos, até 24 horas.
 - Início convertido por Luxon para America/Sao_Paulo corresponde à data e minuto informados, com segundo/milissegundo zero.
 - Início e fim possuem fronteiras locais únicas, sem ambiguidade por mudança de fuso.
-- O fim representa uma hora local completa após o início, incluindo término 24:00 na próxima data local.
+- O fim local corresponde à mesma duração após o início, incluindo término 24:00 na próxima data local.
 
 Essa política corresponde à política conservadora do motor: não escolher silenciosamente uma ocorrência de horário ambíguo nem normalizar um horário inexistente. O registro pode ser histórico; o model não impede datas passadas, pois não é o serviço de criação pública.
 
@@ -71,8 +73,8 @@ O hook consulta as regras IANA do runtime, não o funcionamento semanal ou as ex
 ## Garantias do banco
 
 - NOT NULL para referências, instantes, data/minuto locais, status, snapshots e ambos os timestamps de auditoria de criação/atualização.
-- CHECKs com typeof para UTC inteiro dentro do domínio, fim posterior ao início e diferença exata de 3.600.000 ms **em todos os status**. Uma reserva cancelada não perde a forma original do bloco.
-- CHECKs gregorianos para data local, incluindo bissextos, e início local inteiro/múltiplo de 10 entre 00:00 e 23:00.
+- CHECKs com typeof para UTC inteiro dentro do domínio, fim posterior ao início e diferença múltipla de 30 minutos, até 24 horas, **em todos os status**. Uma reserva cancelada não perde a forma original do bloco.
+- CHECKs gregorianos para data local, incluindo bissextos, e início local inteiro/múltiplo de 10 entre 00:00 e 23:30.
 - CHECK de status e integridade conjunta da auditoria de cancelamento.
 - CHECKs de nome/preço de snapshot.
 - FOREIGN KEYs para clientes, serviços e ator do cancelamento, com ON DELETE RESTRICT e ON UPDATE RESTRICT. Não há cascata que apague histórico. FKs devem permanecer habilitadas por conexão; os testes verificam isso.
@@ -112,7 +114,7 @@ Antes de habilitar reservas públicas, alterações de funcionamento e bloqueios
 
 ## Compatibilidade com o motor e API pública atual
 
-O motor continua calculando apenas elegibilidade do calendário. Seus campos startsAtUtc/endsAtUtc são ISO UTC; a futura camada converte explicitamente esses instantes para milissegundos ao persistir, usando Luxon. localDate e startsAtMinute são mantidos do bloco validado. Não aceitar duração arbitrária: Service.durationMinutes continua independente do bloco fixo de 60 minutos.
+O motor continua calculando apenas elegibilidade do calendário. Seus campos startsAtUtc/endsAtUtc são ISO UTC; a futura camada converte explicitamente esses instantes para milissegundos ao persistir, usando Luxon. localDate e startsAtMinute são mantidos do bloco validado. O cliente não informa a duração: ela vem da soma de Service.durationMinutes, arredondada para cima em blocos de 30 minutos.
 
 **O motor e GET /api/availability ainda não consultam bookings e não excluem reservas confirmadas nesta PR.** Isso é intencional: não há endpoint público capaz de criar reservas. Um teste registra um bloco válido e comprova que o resultado atual do motor permanece igual, deixando explícito o ponto pendente de integração com ocupação. A disponibilidade continua informativa e não garante vaga.
 

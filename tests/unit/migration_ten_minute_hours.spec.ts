@@ -21,6 +21,7 @@ const previous = [
 ]
 const target = '1795996800000_allow_ten_minute_opening_hours'
 const completion = '1796083200000_add_completed_at_utc_to_bookings'
+const services = '1796256000000_allow_multiple_services_per_booking'
 const tables = ['weekly_opening_hours', 'weekly_breaks', 'weekly_slot_blocks', 'bookings']
 const createdAt = '2026-11-25 00:00:00'
 const start = Date.UTC(2026, 11, 28, 12)
@@ -197,6 +198,98 @@ test.group('ten-minute opening hours migration', () => {
       assert.ifError(down.error)
       assert.deepEqual(await state(), rows)
       assert.deepEqual(await schema(), before)
+    } finally {
+      await cleanup()
+    }
+  })
+
+  test('several services keep every booking and trigger, and refuse a rollback that would lose data', async () => {
+    const { client, run, cleanup, state, schema, enforced, expose } = await createDatabase()
+    const countRows = async (table: string) => {
+      const rows = await client.from(table)
+      return rows.length
+    }
+    try {
+      expose(completion)
+      const first = await run('up')
+      assert.ifError(first.error)
+      await client.from('bookings').update({ completed_at_utc: start })
+      const rows = await state()
+      const before = await schema()
+      expose(services)
+      const up = await run('up')
+      assert.ifError(up.error)
+      assert.equal(Object.keys(up.migratedFiles).length, 1)
+      assert.deepEqual(await state(), rows)
+      assert.ok(await enforced())
+      assert.deepEqual(await client.rawQuery('PRAGMA foreign_key_check'), [])
+      const others = (items: typeof before) => items.filter((item) => item.type !== 'table')
+      assert.deepEqual(others(await schema()), others(before))
+      assert.deepEqual(await client.from('booking_services'), [
+        {
+          booking_id: 1,
+          service_id: 1,
+          position: 1,
+          service_name_snapshot: 'Corte',
+          price_cents_snapshot: 4500,
+        },
+      ])
+
+      const down = await run('down')
+      assert.ifError(down.error)
+      assert.deepEqual(await state(), rows)
+      assert.deepEqual(await schema(), before)
+
+      const again = await run('up')
+      assert.ifError(again.error)
+      const lasting = (id: number, minute: number, minutes: number) => {
+        const row = booking(id, minute)
+        return { ...row, ends_at_utc: row.starts_at_utc + minutes * 60000 }
+      }
+      for (const minutes of [0, -30, 45, 1470])
+        await assert.rejects(
+          () =>
+            client
+              .table('bookings')
+              .insert(lasting(20, 600, minutes))
+              .exec(),
+          /bookings_duration_valid/
+        )
+      await client.table('bookings').insert(lasting(20, 1410, 30))
+      await client.table('bookings').insert(lasting(21, 600, 120))
+      await assert.rejects(
+        () =>
+          client
+            .table('bookings')
+            .insert(lasting(22, 690, 30))
+            .exec(),
+        /bookings_confirmed_overlap/
+      )
+      const refused = await run('down')
+      assert.match(String(refused.error), /CHECK constraint failed/)
+      assert.equal(await countRows('bookings'), 3)
+      assert.equal(await countRows('booking_services'), 1)
+      assert.ok(await enforced())
+
+      await client.from('bookings').where('id', '>', 1).delete()
+      await client.table('services').insert({
+        id: 2,
+        name: 'Barba',
+        price_cents: 3000,
+        duration_minutes: 15,
+        is_active: 1,
+        created_at: createdAt,
+      })
+      await client.table('booking_services').insert({
+        booking_id: 1,
+        service_id: 2,
+        position: 2,
+        service_name_snapshot: 'Barba',
+        price_cents_snapshot: 3000,
+      })
+      const several = await run('down')
+      assert.match(String(several.error), /more than one service/)
+      assert.equal(await countRows('booking_services'), 2)
     } finally {
       await cleanup()
     }

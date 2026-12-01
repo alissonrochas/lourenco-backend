@@ -1,7 +1,7 @@
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import { DateTime } from 'luxon'
 import type Booking from '#models/booking'
-import { BOOKING_TIMEZONE, BOOKING_SLOT_MINUTES } from '#services/booking_availability_engine'
+import { BOOKING_TIMEZONE } from '#services/booking_availability_engine'
 
 export default class PublicBookingTransformer extends BaseTransformer<Booking> {
   toObject() {
@@ -17,7 +17,7 @@ export default class PublicBookingTransformer extends BaseTransformer<Booking> {
       startsAtLocal: start.toISO(),
       endsAtLocal: end.toISO(),
       timezone: BOOKING_TIMEZONE,
-      slotDurationMinutes: BOOKING_SLOT_MINUTES,
+      durationMinutes: booking.durationMinutes,
       status: booking.status,
     }
   }

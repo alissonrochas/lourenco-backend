@@ -2,7 +2,10 @@ import { DateTime } from 'luxon'
 import { calendarDayNumber, isLocalCalendarDate } from '#services/calendar_exception_rules'
 
 export const BOOKING_TIMEZONE = 'America/Sao_Paulo' as const
-export const BOOKING_SLOT_MINUTES = 60 as const
+/** Appointments start every 30 minutes and take as many of these slots as they need. */
+export const BOOKING_SLOT_MINUTES = 30 as const
+/** Manual blocks cover a full hour, and a day opens for at least one. */
+export const CALENDAR_BLOCK_MINUTES = 60 as const
 /** Opening hours, breaks and booking starts sit on a ten-minute grid. */
 export const SCHEDULE_STEP_MINUTES = 10 as const
 /** 23:59, the only end time outside the grid. 1440 (24:00) also stays valid. */
@@ -25,7 +28,7 @@ export function validBreak(start: number, end: number) {
 }
 
 export function validOpeningHours(opens: number | null, closes: number | null) {
-  return opens !== null && closes !== null && validRange(opens, closes, BOOKING_SLOT_MINUTES)
+  return opens !== null && closes !== null && validRange(opens, closes, CALENDAR_BLOCK_MINUTES)
 }
 
 export class InvalidAvailabilityInputError extends Error {
@@ -57,6 +60,8 @@ export type AvailabilityResult = {
   weekday: number
   timezone: typeof BOOKING_TIMEZONE
   slotDurationMinutes: typeof BOOKING_SLOT_MINUTES
+  /** What the appointment takes: its length rounded up to whole slots. */
+  durationMinutes: number
   slots: AvailabilitySlot[]
 }
 
@@ -107,11 +112,16 @@ function localBoundary(localDate: string, minute: number): DateTime | null {
   return local
 }
 
+/** Rounds up to whole slots: 45 minutes take two, so 60. */
+export function occupiedMinutes(minutes: number) {
+  return Math.max(1, Math.ceil(minutes / BOOKING_SLOT_MINUTES)) * BOOKING_SLOT_MINUTES
+}
+
 /**
  * Whether a whole appointment fits the calendar, wherever it starts. Blocks cover a
  * full hour, so like breaks they exclude every appointment they touch.
  */
-export function fitsCalendar(startMinute: number, rules: AvailabilityRules) {
+export function fitsCalendar(startMinute: number, endMinute: number, rules: AvailabilityRules) {
   const { weekly } = rules
   if (
     !weekly?.isActive ||
@@ -119,7 +129,6 @@ export function fitsCalendar(startMinute: number, rules: AvailabilityRules) {
     !validOpeningHours(weekly.opensAtMinute, weekly.closesAtMinute)
   )
     return false
-  const endMinute = startMinute + BOOKING_SLOT_MINUTES
   return (
     startMinute >= weekly.opensAtMinute! &&
     endMinute <= weekly.closesAtMinute! &&
@@ -129,7 +138,9 @@ export function fitsCalendar(startMinute: number, rules: AvailabilityRules) {
     ) &&
     ![...rules.weeklySlotBlocks, ...rules.dateSlotBlocks].some(
       (block) =>
-        block.isBlocked && Math.abs(block.startsAtMinute - startMinute) < BOOKING_SLOT_MINUTES
+        block.isBlocked &&
+        startMinute < block.startsAtMinute + CALENDAR_BLOCK_MINUTES &&
+        endMinute > block.startsAtMinute
     )
   )
 }
@@ -138,14 +149,17 @@ export function fitsCalendar(startMinute: number, rules: AvailabilityRules) {
 export function calculateBookingAvailability(
   localDate: string,
   rules: AvailabilityRules,
-  now: DateTime
+  now: DateTime,
+  serviceMinutes: number = BOOKING_SLOT_MINUTES
 ): AvailabilityResult {
   validateAvailabilityInput(localDate, now)
+  const durationMinutes = occupiedMinutes(serviceMinutes)
   const result: AvailabilityResult = {
     localDate,
     weekday: localWeekday(localDate),
     timezone: BOOKING_TIMEZONE,
     slotDurationMinutes: BOOKING_SLOT_MINUTES,
+    durationMinutes,
     slots: [],
   }
   const weekly = rules.weekly
@@ -153,20 +167,20 @@ export function calculateBookingAvailability(
   const opens = weekly.opensAtMinute
   const closes = weekly.closesAtMinute
   if (opens === null || closes === null || !validOpeningHours(opens, closes)) return result
-  // Candidates are counted from the opening time: 09:10, 10:10, 11:10...
+  // Candidates are counted from the opening time: 09:10, 09:40, 10:10...
   for (
     let startMinute = opens;
-    startMinute + BOOKING_SLOT_MINUTES <= closes;
+    startMinute + durationMinutes <= closes;
     startMinute += BOOKING_SLOT_MINUTES
   ) {
-    const endMinute = startMinute + BOOKING_SLOT_MINUTES
-    if (!fitsCalendar(startMinute, rules)) continue
+    const endMinute = startMinute + durationMinutes
+    if (!fitsCalendar(startMinute, endMinute, rules)) continue
     const start = localBoundary(localDate, startMinute)
     const end = localBoundary(localDate, endMinute)
     if (
       !start ||
       !end ||
-      end.toMillis() - start.toMillis() !== 60 * 60 * 1000 ||
+      end.toMillis() - start.toMillis() !== durationMinutes * 60 * 1000 ||
       start.toMillis() <= now.toMillis()
     )
       continue

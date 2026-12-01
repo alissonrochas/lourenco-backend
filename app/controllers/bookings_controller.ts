@@ -9,9 +9,9 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { errors } from '@vinejs/vine'
 import BookingCreationService, {
-  BookingServiceUnavailableError,
   BookingSlotUnavailableError,
 } from '#services/booking_creation_service'
+import { BookingServiceUnavailableError } from '#services/booking_services'
 import { createBookingValidator } from '#validators/booking'
 import PublicBookingTransformer from '#transformers/public_booking_transformer'
 

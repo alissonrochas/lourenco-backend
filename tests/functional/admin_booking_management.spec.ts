@@ -189,7 +189,7 @@ test.group('administrative booking management', (group) => {
         'startsAtLocal',
         'endsAtLocal',
         'timezone',
-        'slotDurationMinutes',
+        'durationMinutes',
         'status',
         'completedAtUtc',
         'cancellation',
@@ -513,7 +513,7 @@ test.group('administrative booking management', (group) => {
     ])
       assert.equal(JSON.stringify(available).includes(text), false)
     const replacement = await postJson('/api/bookings', {
-      serviceId: service.id,
+      serviceIds: [service.id],
       localDate: date,
       startsAtMinute: 540,
       name: 'Outro cliente',

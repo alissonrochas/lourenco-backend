@@ -4,7 +4,7 @@ Esta etapa implementa apenas quatro tabelas e seus models Lucid, conforme [booki
 
 ## Regras fixas do MVP
 
-Uma agenda para um barbeiro, clientes sem contas e atendimentos de 60 minutos contados a partir da abertura, que é ajustável de 10 em 10 minutos. Intervalos também usam passos de 10 minutos; bloqueios continuam em horas cheias. O fuso é `America/Sao_Paulo`. A duração dos serviços permanece independente desses blocos. Abertura e fechamento não são constantes do código: serão configurados pelo administrador no banco através da futura API.
+Uma agenda para um barbeiro, clientes sem contas e horários de 30 em 30 minutos contados a partir da abertura, que é ajustável de 10 em 10 minutos. Intervalos também usam passos de 10 minutos; bloqueios continuam em horas cheias. O fuso é `America/Sao_Paulo`. Cada reserva ocupa a soma dos serviços, arredondada para cima em blocos de 30 minutos. `booking_settings.slot_duration_minutes` continua 60 e descreve somente os bloqueios manuais. Abertura e fechamento não são constantes do código: serão configurados pelo administrador no banco através da futura API.
 
 Timezone e duração do bloco estão protegidos por CHECKs, inclusive contra gravações diretas ou pelo model. Modificá-los exigirá uma mudança deliberada nas regras e uma nova migration; uma futura API genérica de configurações não deve permitir alterá-los arbitrariamente.
 
@@ -31,7 +31,7 @@ A migration não insere registros nem inicializa dias. A constraint garante **no
 
 Um dia inativo pode ter ambos os horários nulos ou conservar um par válido para futura reativação. Apenas um horário nulo é inválido. Um dia ativo exige um par válido. Sempre que presentes, os horários são inteiros em múltiplos de 10 (o fechamento também aceita 1439, 23:59), abertura entre 0 e 1380 e fechamento entre 60 e 1440, com pelo menos 60 minutos entre eles (migration `1795996800000_allow_ten_minute_opening_hours`), com abertura < fechamento. Essa regra vale também para pares preservados de dias inativos, evitando configurações inválidas latentes.
 
-Meia-noite é 0; 09:00 é 540; 12:00 é 720; 18:00 é 1080. O valor 1440 representa exclusivamente o limite de fechamento 24:00 do próprio dia; não é um horário inicial. Não há funcionamento atravessando meia-noite. Para um fechamento às 24:00, o último bloco possível começará às 23:00, quando a disponibilidade for implementada.
+Meia-noite é 0; 09:00 é 540; 12:00 é 720; 18:00 é 1080. O valor 1440 representa exclusivamente o limite de fechamento 24:00 do próprio dia; não é um horário inicial. Não há funcionamento atravessando meia-noite. Para um fechamento às 24:00, o último início possível é 23:30, para uma reserva de 30 minutos.
 
 ### Intervalos recorrentes
 

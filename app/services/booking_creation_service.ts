@@ -3,16 +3,15 @@ import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Booking from '#models/booking'
 import Customer from '#models/customer'
-import Service from '#models/service'
 import User from '#models/user'
 import { AdminBookingForbiddenError } from '#services/admin_booking_service'
 import BookingAvailabilityService from '#services/booking_availability_service'
+import { findBookableServices, totalMinutes } from '#services/booking_services'
 import PublicBookingPolicy, { BookingQuotaError } from '#services/public_booking_policy'
 import { normalizePhone } from '#services/phone'
 import type { CreateAdminBookingInput, CreateBookingInput } from '#validators/booking'
 
 export class BookingSlotUnavailableError extends Error {}
-export class BookingServiceUnavailableError extends Error {}
 export class BookingCustomerNotFoundError extends Error {}
 
 type TransactionSource = {
@@ -102,33 +101,40 @@ export default class BookingCreationService {
     client: TransactionClientContract,
     now: DateTime,
     customer: Customer,
-    input: Pick<CreateBookingInput, 'serviceId' | 'localDate' | 'startsAtMinute'>
+    input: Pick<CreateBookingInput, 'serviceIds' | 'localDate' | 'startsAtMinute'>
   ) {
-    const service = await Service.query({ client })
-      .where('id', input.serviceId)
-      .where('isActive', true)
-      .first()
-    if (!service) throw new BookingServiceUnavailableError()
+    const services = await findBookableServices(input.serviceIds, client)
     // The time was captured after acquiring the lock, not before waiting for another writer.
     const result = await this.availability.calculate(input.localDate, {
       client,
       now,
+      serviceMinutes: totalMinutes(services),
     })
     const slot = result.slots.find((candidate) => candidate.startsAtMinute === input.startsAtMinute)
     if (!slot) throw new BookingSlotUnavailableError()
-    return Booking.create(
+    const booking = await Booking.create(
       {
         customerId: customer.id,
-        serviceId: service.id,
+        serviceId: services[0].id,
         localDate: slot.localDate,
         startsAtMinute: slot.startsAtMinute,
         startsAtUtc: DateTime.fromISO(slot.startsAtUtc).toMillis(),
         endsAtUtc: DateTime.fromISO(slot.endsAtUtc).toMillis(),
         status: 'confirmed',
-        serviceNameSnapshot: service.name,
-        servicePriceCentsSnapshot: service.priceCents,
+        serviceNameSnapshot: services.map((service) => service.name).join(' + '),
+        servicePriceCentsSnapshot: services.reduce((sum, service) => sum + service.priceCents, 0),
       },
       { client }
     )
+    await client.table('booking_services').multiInsert(
+      services.map((service, index) => ({
+        booking_id: booking.id,
+        service_id: service.id,
+        position: index + 1,
+        service_name_snapshot: service.name,
+        price_cents_snapshot: service.priceCents,
+      }))
+    )
+    return booking
   }
 }

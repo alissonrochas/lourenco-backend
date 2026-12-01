@@ -2,7 +2,7 @@ import type { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Booking from '#models/booking'
 import {
-  BOOKING_SLOT_MINUTES,
+  CALENDAR_BLOCK_MINUTES,
   fitsCalendar,
   localWeekday,
   type AvailabilityRules,
@@ -22,12 +22,13 @@ export async function protectWeeklyBookings(
   const bookings = await Booking.query({ client })
     .where('status', 'confirmed')
     .where('endsAtUtc', '>', now.toMillis())
-    .select(['localDate', 'startsAtMinute'])
+    .select(['localDate', 'startsAtMinute', 'startsAtUtc', 'endsAtUtc'])
   for (const booking of bookings) {
     if (localWeekday(booking.localDate) !== weekday) continue
     // Calendar eligibility only, including an ongoing booking. It must still fit the new
     // hours, but need not match the new start times: availability prevents overlaps.
-    if (!fitsCalendar(booking.startsAtMinute, rules)) throw new BookingCalendarConflictError()
+    if (!fitsCalendar(booking.startsAtMinute, booking.endsAtMinute, rules))
+      throw new BookingCalendarConflictError()
   }
 }
 
@@ -44,12 +45,15 @@ export async function protectDateBookings(
     .where('localDate', input.localDate)
     .where('status', 'confirmed')
     .where('endsAtUtc', '>', now.toMillis())
-  const bookings = await query.select('startsAtMinute')
+  const bookings = await query.select(['startsAtMinute', 'startsAtUtc', 'endsAtUtc'])
   if (
     bookings.some(
       (booking) =>
         input.dayBlock?.isBlocked ||
-        starts.some((start) => Math.abs(start - booking.startsAtMinute) < BOOKING_SLOT_MINUTES)
+        starts.some(
+          (start) =>
+            booking.startsAtMinute < start + CALENDAR_BLOCK_MINUTES && booking.endsAtMinute > start
+        )
     )
   )
     throw new BookingCalendarConflictError()

@@ -104,7 +104,10 @@ export default class AdminServicesController {
       await client.from('booking_settings').where('id', 1).update({ id: 1 })
       const service = await Service.find(id, { client })
       if (!service) return 'missing'
-      if (await client.from('bookings').where('service_id', id).select('id').first()) return 'used'
+      const booked =
+        (await client.from('bookings').where('service_id', id).select('id').first()) ??
+        (await client.from('booking_services').where('service_id', id).select('service_id').first())
+      if (booked) return 'used'
       await service.delete()
       return 'deleted'
     })

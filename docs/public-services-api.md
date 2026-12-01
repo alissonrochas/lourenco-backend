@@ -25,4 +25,4 @@ npm run build
 
 Os testes usam o SQLite isolado em memória já configurado e aplicam/revertem migrations reais pelo bootstrap, sem acessar o banco de desenvolvimento. A nova suíte cobre visitante, administrador, catálogo vazio ou só com inativos, filtro de ativos, ordenação, transformer, privacidade, desativação/reativação pela API administrativa e preservação dos contratos administrativos. A suíte anterior continua sendo executada integralmente.
 
-O planejamento para blocos fixos de 60 minutos e gestão futura do calendário está em [booking-mvp-plan.md](booking-mvp-plan.md). Não há implementação de agenda nesta etapa, e a duração de um serviço não implica disponibilidade de horários.
+As durações definem quanto tempo uma reserva ocupa; veja [public-booking-availability-api.md](public-booking-availability-api.md). [booking-mvp-plan.md](booking-mvp-plan.md) registra o plano original, com blocos fixos de 60 minutos.

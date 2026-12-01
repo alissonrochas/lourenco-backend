@@ -1,6 +1,6 @@
 # Criação pública de reservas
 
-`POST /api/bookings` confirma um bloco na agenda única, sem login de cliente. Reutiliza os models e a migration de reservas existentes; esta etapa não cria tabelas nem executa migrations no banco de desenvolvimento. Consulta e cancelamento administrativos estão documentados em [admin-booking-management-api.md](admin-booking-management-api.md). Não há reagendamento nem consulta/cancelamento públicos por ID/telefone.
+`POST /api/bookings` confirma uma reserva, com um ou mais serviços, na agenda única, sem login de cliente. Reutiliza os models e a migration de reservas existentes; esta etapa não cria tabelas nem executa migrations no banco de desenvolvimento. Consulta e cancelamento administrativos estão documentados em [admin-booking-management-api.md](admin-booking-management-api.md). Não há reagendamento nem consulta/cancelamento públicos por ID/telefone.
 
 ## Contrato
 
@@ -8,7 +8,7 @@ Preparar CSRF com `GET /api/csrf`, manter cookies (`credentials: 'include'`) e e
 
 ```json
 {
-  "serviceId": 1,
+  "serviceIds": [1],
   "localDate": "2026-12-28",
   "startsAtMinute": 540,
   "name": "Cliente Exemplo",
@@ -29,7 +29,7 @@ Exemplo de resposta **201**, `Cache-Control: no-store`:
     "startsAtLocal": "2026-12-28T09:00:00.000-03:00",
     "endsAtLocal": "2026-12-28T10:00:00.000-03:00",
     "timezone": "America/Sao_Paulo",
-    "slotDurationMinutes": 60,
+    "durationMinutes": 60,
     "status": "confirmed"
   }
 }
@@ -41,9 +41,9 @@ O transformer permite somente essas propriedades. Nome/preço são os snapshots 
 
 VineJS valida exclusivamente o corpo, sem mesclar query/headers/params. Não aceita campos desconhecidos, IDs internos, preço, snapshots, status, duração ou dados de cancelamento. Números são JSON numbers inteiros, não strings, booleanos ou null.
 
-- serviceId: inteiro positivo seguro; serviço precisa existir e estar ativo na transação de confirmação.
+- serviceIds: lista de 1 a 10 inteiros positivos seguros e distintos, na ordem escolhida; todos os serviços precisam existir e estar ativos na transação de confirmação.
 - localDate: data gregoriana real e canônica YYYY-MM-DD, anos 0001–9999, incluindo bissextos. O body parser original normaliza espaços externos; depois disso a data deve ser canônica. Não usar `new Date('YYYY-MM-DD')`.
-- startsAtMinute: 0–1380, múltiplo de 10 e igual a um dos inícios oferecidos pela disponibilidade. O bloco inteiro precisa ser elegível no motor e ter início estritamente futuro.
+- startsAtMinute: 0–1410, múltiplo de 10 e igual a um dos inícios oferecidos pela disponibilidade. O bloco inteiro precisa ser elegível no motor e ter início estritamente futuro.
 - name: trim, 2–120 caracteres, mesmas regras do cadastro de clientes.
 - phone: string de 8–30 caracteres com dígitos, espaços, parênteses, `+` ou `-`. Reutiliza `isValidPhone`/`normalizePhone`: resultado com 10–15 dígitos, sem introduzir suposição de DDI ou outro normalizador.
 
@@ -60,14 +60,14 @@ BookingCreationService abre uma única transação Lucid. A primeira instrução
 Sob essa trava:
 
 1. Resolve/cria o cliente pelo telefone normalizado.
-2. Consulta o serviço ativo e captura nome/preço atuais.
+2. Consulta os serviços ativos e captura nomes, preços e durações atuais.
 3. Captura o relógio do servidor após a aquisição da trava.
 4. Chama BookingAvailabilityService com esse cliente transacional e instante. Calendário e reservas confirmed são consultados no mesmo snapshot.
-5. Exige que o início solicitado esteja nos slots restantes.
-6. Converte os instantes ISO UTC calculados pelo motor para Unix milliseconds e cria Booking com atribuição explícita de campos, status confirmed e snapshots.
+5. Exige que o início solicitado esteja nos slots em que o tempo total cabe.
+6. Converte os instantes ISO UTC calculados pelo motor para Unix milliseconds e cria Booking com atribuição explícita de campos, status confirmed e snapshots. O nome reúne os serviços com ` + ` e o preço é a soma; cada serviço também é gravado em `booking_services`.
 7. Faz commit. Falha em qualquer passo reverte inclusive um cliente recém-criado.
 
-Cada bloco ocupa 60 minutos, independentemente de Service.durationMinutes. A resolução IANA e a rejeição de horários inexistentes/ambíguos permanecem no motor puro e no hook do model. O índice parcial `bookings_confirmed_start_unique` continua como última barreira, inclusive se um adapter defeituoso devolver disponibilidade desatualizada. Reservas cancelled não ocupam esse índice.
+A reserva ocupa a soma de Service.durationMinutes, arredondada para cima em blocos de 30 minutos. Uma reserva de 45 minutos tira dois blocos dos próximos clientes. A resolução IANA e a rejeição de horários inexistentes/ambíguos permanecem no motor puro e no hook do model. O índice parcial `bookings_confirmed_start_unique` e os triggers de sobreposição continuam como última barreira, inclusive se um adapter defeituoso devolver disponibilidade desatualizada. Reservas cancelled não ocupam esse índice.
 
 Escritores em conexões/processos distintos ao mesmo SQLite se serializam pela trava do banco. Não há mutex em memória nem verificação de vaga fora da transação seguida de inserção desprotegida. Sob contenção, o driver pode aguardar seu timeout ou retornar erro; não existe retry automático. Após commit concorrente, a próxima transação recalcula e recebe 409 se a vaga estiver ocupada.
 

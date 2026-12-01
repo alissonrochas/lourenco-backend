@@ -41,7 +41,7 @@ Exemplo ilustrativo:
       "startsAtLocal": "2026-12-28T09:00:00.000-03:00",
       "endsAtLocal": "2026-12-28T10:00:00.000-03:00",
       "timezone": "America/Sao_Paulo",
-      "slotDurationMinutes": 60,
+      "durationMinutes": 60,
       "status": "confirmed",
       "completedAtUtc": null,
       "cancellation": null
@@ -105,7 +105,7 @@ As duas escritas exigem sessão administrativa e CSRF e respondem com `Cache-Con
 
 `POST /api/admin/customers` recebe `name` e `phone`, com as regras do cadastro público, e responde 201 com `{ "data": { "id", "name", "phone" } }`. O telefone é salvo só com dígitos. Diferente do cadastro público, um telefone já cadastrado recebe 409 com o nome do cliente existente, que não é alterado. Dados inválidos recebem 422.
 
-`POST /api/admin/bookings` recebe somente `customerId`, `serviceId`, `localDate` e `startsAtMinute` e responde 201 com a mesma estrutura de um item da consulta. O cliente não é alterado. Datas e horários livres seguem as regras do site, com a mesma trava e os mesmos snapshots da reserva pública, e o papel do administrador é conferido de novo na transação. O limite de reservas futuras por telefone não se aplica, porque o site orienta quem o atinge a procurar a barbearia.
+`POST /api/admin/bookings` recebe somente `customerId`, `serviceIds` (1 a 10), `localDate` e `startsAtMinute` e responde 201 com a mesma estrutura de um item da consulta. O cliente não é alterado. Datas e horários livres seguem as regras do site, com a mesma trava e os mesmos snapshots da reserva pública, e o papel do administrador é conferido de novo na transação. O limite de reservas futuras por telefone não se aplica, porque o site orienta quem o atinge a procurar a barbearia.
 
 | HTTP | Situação da nova reserva |
 | --- | --- |

@@ -7,6 +7,27 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class BookingServiceSchema extends BaseModel {
+  static $columns = [
+    'bookingId',
+    'position',
+    'priceCentsSnapshot',
+    'serviceId',
+    'serviceNameSnapshot',
+  ] as const
+  $columns = BookingServiceSchema.$columns
+  @column({ isPrimary: true })
+  declare bookingId: number
+  @column()
+  declare position: number
+  @column()
+  declare priceCentsSnapshot: number
+  @column()
+  declare serviceId: number
+  @column()
+  declare serviceNameSnapshot: string
+}
+
 export class BookingSettingSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'slotDurationMinutes', 'timezone', 'updatedAt'] as const
   $columns = BookingSettingSchema.$columns
@@ -27,6 +48,7 @@ export class BookingSchema extends BaseModel {
     'cancellationReason',
     'cancelledAtUtc',
     'cancelledByUserId',
+    'completedAtUtc',
     'createdAt',
     'customerId',
     'endsAtUtc',
@@ -47,6 +69,8 @@ export class BookingSchema extends BaseModel {
   declare cancelledAtUtc: number | null
   @column()
   declare cancelledByUserId: number | null
+  @column()
+  declare completedAtUtc: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -139,6 +163,7 @@ export class ServiceSchema extends BaseModel {
     'createdAt',
     'description',
     'durationMinutes',
+    'icon',
     'id',
     'isActive',
     'name',
@@ -152,6 +177,8 @@ export class ServiceSchema extends BaseModel {
   declare description: string | null
   @column()
   declare durationMinutes: number
+  @column()
+  declare icon: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()

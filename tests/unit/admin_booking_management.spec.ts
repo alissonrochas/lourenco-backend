@@ -11,7 +11,7 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 
 const now = DateTime.fromISO('2026-12-01T00:00:00Z')
 const input = {
-  serviceId: 1,
+  serviceIds: [1],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Cliente isolado',
@@ -22,7 +22,7 @@ async function isolated(run: (temporary: Temporary) => Promise<void>) {
   // Same SQLite alias for Lucid's date formatter, with an independent database manager.
   const temporary = await createBookingsDatabase('sqlite')
   try {
-    await temporary.up()
+    await temporary.latest()
     await run(temporary)
   } finally {
     await temporary.cleanup()

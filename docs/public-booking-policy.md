@@ -42,7 +42,7 @@ Não se usa mutex em memória para a cota: múltiplos processos acessando o **me
 
 ### GET /api/availability?date=YYYY-MM-DD
 
-Mantém `data.localDate`, `weekday`, `timezone`, `slotDurationMinutes` e `slots`. Acrescenta apenas `data.policy`:
+Mantém `data.localDate`, `weekday`, `timezone`, `slotDurationMinutes`, `durationMinutes` e `slots`. Acrescenta apenas `data.policy`:
 
 ```json
 {
@@ -50,7 +50,8 @@ Mantém `data.localDate`, `weekday`, `timezone`, `slotDurationMinutes` e `slots`
     "localDate": "2026-11-10",
     "weekday": 2,
     "timezone": "America/Sao_Paulo",
-    "slotDurationMinutes": 60,
+    "slotDurationMinutes": 30,
+    "durationMinutes": 30,
     "policy": { "minDate": "2026-11-10", "maxDate": "2026-12-10", "timezone": "America/Sao_Paulo" },
     "slots": []
   }

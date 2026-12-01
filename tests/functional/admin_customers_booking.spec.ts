@@ -37,7 +37,7 @@ let service: Service
 async function cleanup() {
   for (const table of tables) await db.from(table).delete()
 }
-async function total(table: 'bookings' | 'customers') {
+async function total(table: 'bookings' | 'booking_services' | 'customers') {
   const rows = await db.from(table)
   return rows.length
 }
@@ -51,7 +51,7 @@ const book = (change: object, status: number, session: string | undefined = cook
     '/api/admin/bookings',
     {
       customerId: customer.id,
-      serviceId: service.id,
+      serviceIds: [service.id],
       localDate,
       startsAtMinute: 540,
       ...change,
@@ -115,7 +115,7 @@ test.group('administrative customers and their bookings', (group) => {
   test('is not limited per phone as the website is', async () => {
     for (const startsAtMinute of [540, 600, 660]) await book({ startsAtMinute }, 201)
     const website = {
-      serviceId: service.id,
+      serviceIds: [service.id],
       localDate,
       startsAtMinute: 720,
       name: customer.name,
@@ -125,12 +125,31 @@ test.group('administrative customers and their bookings', (group) => {
     assert.equal(refused.code, 'PUBLIC_BOOKING_NOT_ACCEPTED')
   })
 
+  test('two requests for different but overlapping times create a single booking', async () => {
+    await service.merge({ durationMinutes: 45 }).save()
+    const results = await Promise.all(
+      [600, 630].map(async (startsAtMinute) => {
+        const body = {
+          customerId: customer.id,
+          serviceIds: [service.id],
+          localDate,
+          startsAtMinute,
+        }
+        const { response } = await postJson('/api/admin/bookings', body, cookie)
+        return response.status
+      })
+    )
+    assert.deepEqual(results.sort(), [201, 409])
+    assert.equal(await total('bookings'), 1)
+    assert.equal(await total('booking_services'), 1)
+  })
+
   test('two requests for the same time create a single booking', async () => {
     const results = await Promise.all(
       [1, 2].map(async () => {
         const body = {
           customerId: customer.id,
-          serviceId: service.id,
+          serviceIds: [service.id],
           localDate,
           startsAtMinute: 600,
         }

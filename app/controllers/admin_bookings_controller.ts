@@ -10,9 +10,9 @@ import AdminBookingService, {
 } from '#services/admin_booking_service'
 import BookingCreationService, {
   BookingCustomerNotFoundError,
-  BookingServiceUnavailableError,
   BookingSlotUnavailableError,
 } from '#services/booking_creation_service'
+import { BookingServiceUnavailableError } from '#services/booking_services'
 import { BookingHorizonError, horizonResponse } from '#services/public_booking_policy'
 import { createAdminBookingValidator } from '#validators/booking'
 import AdminBookingTransformer from '#transformers/admin_booking_transformer'

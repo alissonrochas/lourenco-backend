@@ -12,7 +12,7 @@ Todos usam o middleware `adminAuth` existente e os cookies de sessão já utiliz
 | GET | `/api/admin/services/:id` | 200, `{ "data": {...} }`; 404 JSON se o ID não for um inteiro positivo seguro ou o serviço não existir |
 | POST | `/api/admin/services` | 201, `{ "data": {...} }`, após validar e persistir |
 | PATCH | `/api/admin/services/:id` | 200, `{ "data": {...} }`, após atualizar os campos enviados; 404 JSON para ID inválido ou ausente |
-| DELETE | `/api/admin/services/:id` | 204 sem corpo; 404 JSON para ID inválido ou ausente; 409 JSON se houver qualquer reserva do serviço, inclusive cancelada |
+| DELETE | `/api/admin/services/:id` | 204 sem corpo; 404 JSON para ID inválido ou ausente; 409 JSON se houver qualquer reserva com o serviço, mesmo como segunda opção ou cancelada |
 
 Uma listagem vazia retorna `{ "data": [] }`. Consultas não precisam de header CSRF. POST, PATCH e DELETE mantêm a proteção global de CSRF, sem exceções novas.
 
