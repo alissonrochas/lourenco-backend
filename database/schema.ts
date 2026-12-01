@@ -7,6 +7,72 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export class BookingSettingSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'slotDurationMinutes', 'timezone', 'updatedAt'] as const
+  $columns = BookingSettingSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare slotDurationMinutes: number
+  @column()
+  declare timezone: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class BookingSchema extends BaseModel {
+  static $columns = [
+    'cancellationReason',
+    'cancelledAtUtc',
+    'cancelledByUserId',
+    'createdAt',
+    'customerId',
+    'endsAtUtc',
+    'id',
+    'localDate',
+    'serviceId',
+    'serviceNameSnapshot',
+    'servicePriceCentsSnapshot',
+    'startsAtMinute',
+    'startsAtUtc',
+    'status',
+    'updatedAt',
+  ] as const
+  $columns = BookingSchema.$columns
+  @column()
+  declare cancellationReason: string | null
+  @column()
+  declare cancelledAtUtc: number | null
+  @column()
+  declare cancelledByUserId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare customerId: number
+  @column()
+  declare endsAtUtc: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare localDate: string
+  @column()
+  declare serviceId: number
+  @column()
+  declare serviceNameSnapshot: string
+  @column()
+  declare servicePriceCentsSnapshot: number
+  @column()
+  declare startsAtMinute: number
+  @column()
+  declare startsAtUtc: number
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class CustomerSchema extends BaseModel {
   static $columns = ['createdAt', 'id', 'name', 'phone', 'phoneNormalized', 'updatedAt'] as const
   $columns = CustomerSchema.$columns
@@ -20,6 +86,50 @@ export class CustomerSchema extends BaseModel {
   declare phone: string
   @column()
   declare phoneNormalized: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class DateBlockSchema extends BaseModel {
+  static $columns = ['createdAt', 'id', 'isBlocked', 'localDate', 'reason', 'updatedAt'] as const
+  $columns = DateBlockSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBlocked: boolean
+  @column()
+  declare localDate: string
+  @column()
+  declare reason: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class DateSlotBlockSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'id',
+    'isBlocked',
+    'localDate',
+    'reason',
+    'startsAtMinute',
+    'updatedAt',
+  ] as const
+  $columns = DateSlotBlockSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBlocked: boolean
+  @column()
+  declare localDate: string
+  @column()
+  declare reason: string | null
+  @column()
+  declare startsAtMinute: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }
@@ -75,6 +185,7 @@ export class UserSchema extends BaseModel {
     'id',
     'password',
     'role',
+    'setupCompletedAt',
     'updatedAt',
   ] as const
   $columns = UserSchema.$columns
@@ -90,6 +201,86 @@ export class UserSchema extends BaseModel {
   declare password: string
   @column()
   declare role: string
+  @column.dateTime()
+  declare setupCompletedAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class WeeklyBreakSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'endsAtMinute',
+    'id',
+    'isActive',
+    'startsAtMinute',
+    'updatedAt',
+    'weeklyOpeningHourId',
+  ] as const
+  $columns = WeeklyBreakSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare endsAtMinute: number
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare startsAtMinute: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare weeklyOpeningHourId: number
+}
+
+export class WeeklyOpeningHourSchema extends BaseModel {
+  static $columns = [
+    'closesAtMinute',
+    'createdAt',
+    'id',
+    'isActive',
+    'opensAtMinute',
+    'updatedAt',
+    'weekday',
+  ] as const
+  $columns = WeeklyOpeningHourSchema.$columns
+  @column()
+  declare closesAtMinute: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isActive: boolean
+  @column()
+  declare opensAtMinute: number | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare weekday: number
+}
+
+export class WeeklySlotBlockSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'id',
+    'isBlocked',
+    'startsAtMinute',
+    'updatedAt',
+    'weeklyOpeningHourId',
+  ] as const
+  $columns = WeeklySlotBlockSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare isBlocked: boolean
+  @column()
+  declare startsAtMinute: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare weeklyOpeningHourId: number
 }

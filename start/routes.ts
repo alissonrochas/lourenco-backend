@@ -50,6 +50,10 @@ router
       'cancel',
     ])
     router.get('/api/admin/me', [() => import('#controllers/admin_auth_controller'), 'me'])
+    router.post('/api/admin/setup/complete', [
+      () => import('#controllers/admin_setup_controller'),
+      'complete',
+    ])
     router.get('/api/admin/calendar-exceptions', [
       () => import('#controllers/admin_calendar_exceptions_controller'),
       'index',
