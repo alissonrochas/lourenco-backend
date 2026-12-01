@@ -1,14 +1,15 @@
 import vine from '@vinejs/vine'
 import type { Infer } from '@vinejs/vine/types'
+import { SCHEDULE_STEP_MINUTES } from '#services/booking_availability_engine'
 import { isLocalCalendarDate } from '#services/calendar_exception_rules'
 import { isValidPhone } from '#services/phone'
 
 const realDate = vine.createRule((value, _options, field) => {
   if (!isLocalCalendarDate(value)) field.report('Data local inválida.', 'localDate', field)
 })
-const fullHour = vine.createRule((value, _options, field) => {
-  if (typeof value !== 'number' || value % 60 !== 0)
-    field.report('Informe uma hora cheia.', 'fullHour', field)
+const scheduleStep = vine.createRule((value, _options, field) => {
+  if (typeof value !== 'number' || value % SCHEDULE_STEP_MINUTES !== 0)
+    field.report('Informe um horário válido.', 'scheduleStep', field)
 })
 const phone = vine.createRule((value, _options, field) => {
   if (typeof value !== 'string' || !isValidPhone(value))
@@ -34,7 +35,7 @@ export const createBookingValidator = vine.create(
         .withoutDecimals()
         .min(0)
         .max(1380)
-        .use(fullHour()),
+        .use(scheduleStep()),
       name: vine.string().trim().minLength(2).maxLength(120),
       phone: vine
         .string()

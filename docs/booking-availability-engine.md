@@ -41,7 +41,7 @@ Data inválida ou referência inválida produz `InvalidAvailabilityInputError`, 
 
 1. Validar data e referência e obter weekday ISO 1–7.
 2. Carregar apenas o dia semanal correspondente. Dia ausente, inativo ou sem horários retorna slots vazio; configuração de abertura malformada também falha de forma fechada.
-3. Gerar candidatos em horas cheias de abertura até fechamento, incluindo somente intervalos completos de 60 minutos. O fechamento é limite final, não início oferecido.
+3. Gerar candidatos de 60 em 60 minutos a partir da abertura (09:10, 10:10...) até o fechamento, incluindo somente intervalos completos de 60 minutos. O fechamento é limite final, não início oferecido.
 4. Remover qualquer candidato que intersecte uma pausa ativa: `início < fimDaPausa && fim > inícioDaPausa`. Tocar a fronteira sem interseção não bloqueia. Nunca retornar a parte restante de um bloco.
 5. Remover inícios bloqueados semanalmente ou naquela data e descartar todos se a data inteira estiver bloqueada.
 6. Resolver as fronteiras locais pelo fuso IANA e excluir blocos inseguros segundo a política abaixo.

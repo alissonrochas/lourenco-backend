@@ -3,6 +3,30 @@ import { calendarDayNumber, isLocalCalendarDate } from '#services/calendar_excep
 
 export const BOOKING_TIMEZONE = 'America/Sao_Paulo' as const
 export const BOOKING_SLOT_MINUTES = 60 as const
+/** Opening hours, breaks and booking starts sit on a ten-minute grid. */
+export const SCHEDULE_STEP_MINUTES = 10 as const
+/** 23:59, the only end time outside the grid. 1440 (24:00) also stays valid. */
+export const LAST_MINUTE = 1439 as const
+
+function validRange(start: number, end: number, minimum: number) {
+  return (
+    Number.isInteger(start) &&
+    Number.isInteger(end) &&
+    start >= 0 &&
+    end <= 1440 &&
+    end - start >= minimum &&
+    start % SCHEDULE_STEP_MINUTES === 0 &&
+    (end % SCHEDULE_STEP_MINUTES === 0 || end === LAST_MINUTE)
+  )
+}
+
+export function validBreak(start: number, end: number) {
+  return validRange(start, end, SCHEDULE_STEP_MINUTES)
+}
+
+export function validOpeningHours(opens: number | null, closes: number | null) {
+  return opens !== null && closes !== null && validRange(opens, closes, BOOKING_SLOT_MINUTES)
+}
 
 export class InvalidAvailabilityInputError extends Error {
   constructor() {
@@ -54,14 +78,15 @@ function localBoundary(localDate: string, minute: number): DateTime | null {
     days: minute === 1440 ? 1 : 0,
   })
   if (!calendar.isValid || calendar.year > 9999) return null
-  const hour = minute === 1440 ? 0 : minute / 60
+  const hour = minute === 1440 ? 0 : Math.floor(minute / 60)
+  const minuteOfHour = minute % 60
   const local = DateTime.fromObject(
     {
       year: calendar.year,
       month: calendar.month,
       day: calendar.day,
       hour,
-      minute: 0,
+      minute: minuteOfHour,
       second: 0,
       millisecond: 0,
     },
@@ -75,11 +100,38 @@ function localBoundary(localDate: string, minute: number): DateTime | null {
     local.month !== calendar.month ||
     local.day !== calendar.day ||
     local.hour !== hour ||
-    local.minute !== 0 ||
+    local.minute !== minuteOfHour ||
     local.getPossibleOffsets().length !== 1
   )
     return null
   return local
+}
+
+/**
+ * Whether a whole appointment fits the calendar, wherever it starts. Blocks cover a
+ * full hour, so like breaks they exclude every appointment they touch.
+ */
+export function fitsCalendar(startMinute: number, rules: AvailabilityRules) {
+  const { weekly } = rules
+  if (
+    !weekly?.isActive ||
+    rules.dateBlocked ||
+    !validOpeningHours(weekly.opensAtMinute, weekly.closesAtMinute)
+  )
+    return false
+  const endMinute = startMinute + BOOKING_SLOT_MINUTES
+  return (
+    startMinute >= weekly.opensAtMinute! &&
+    endMinute <= weekly.closesAtMinute! &&
+    !rules.breaks.some(
+      (pause) =>
+        pause.isActive && startMinute < pause.endsAtMinute && endMinute > pause.startsAtMinute
+    ) &&
+    ![...rules.weeklySlotBlocks, ...rules.dateSlotBlocks].some(
+      (block) =>
+        block.isBlocked && Math.abs(block.startsAtMinute - startMinute) < BOOKING_SLOT_MINUTES
+    )
+  )
 }
 
 /** Pure calculation: no database, system clock, HTTP, service catalogue or mutation. */
@@ -100,37 +152,15 @@ export function calculateBookingAvailability(
   if (!weekly?.isActive || rules.dateBlocked) return result
   const opens = weekly.opensAtMinute
   const closes = weekly.closesAtMinute
-  if (
-    opens === null ||
-    closes === null ||
-    !Number.isInteger(opens) ||
-    !Number.isInteger(closes) ||
-    opens < 0 ||
-    closes > 1440 ||
-    opens >= closes ||
-    opens % 60 !== 0 ||
-    closes % 60 !== 0
-  )
-    return result
-  const blockedMinutes = new Set(
-    [...rules.weeklySlotBlocks, ...rules.dateSlotBlocks]
-      .filter((block) => block.isBlocked)
-      .map((block) => block.startsAtMinute)
-  )
+  if (opens === null || closes === null || !validOpeningHours(opens, closes)) return result
+  // Candidates are counted from the opening time: 09:10, 10:10, 11:10...
   for (
     let startMinute = opens;
     startMinute + BOOKING_SLOT_MINUTES <= closes;
     startMinute += BOOKING_SLOT_MINUTES
   ) {
     const endMinute = startMinute + BOOKING_SLOT_MINUTES
-    if (
-      blockedMinutes.has(startMinute) ||
-      rules.breaks.some(
-        (pause) =>
-          pause.isActive && startMinute < pause.endsAtMinute && endMinute > pause.startsAtMinute
-      )
-    )
-      continue
+    if (!fitsCalendar(startMinute, rules)) continue
     const start = localBoundary(localDate, startMinute)
     const end = localBoundary(localDate, endMinute)
     if (

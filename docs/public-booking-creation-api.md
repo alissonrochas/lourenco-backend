@@ -43,7 +43,7 @@ VineJS valida exclusivamente o corpo, sem mesclar query/headers/params. Não ace
 
 - serviceId: inteiro positivo seguro; serviço precisa existir e estar ativo na transação de confirmação.
 - localDate: data gregoriana real e canônica YYYY-MM-DD, anos 0001–9999, incluindo bissextos. O body parser original normaliza espaços externos; depois disso a data deve ser canônica. Não usar `new Date('YYYY-MM-DD')`.
-- startsAtMinute: 0–1380, múltiplo de 60. O bloco inteiro precisa ser elegível no motor e ter início estritamente futuro.
+- startsAtMinute: 0–1380, múltiplo de 10 e igual a um dos inícios oferecidos pela disponibilidade. O bloco inteiro precisa ser elegível no motor e ter início estritamente futuro.
 - name: trim, 2–120 caracteres, mesmas regras do cadastro de clientes.
 - phone: string de 8–30 caracteres com dígitos, espaços, parênteses, `+` ou `-`. Reutiliza `isValidPhone`/`normalizePhone`: resultado com 10–15 dígitos, sem introduzir suposição de DDI ou outro normalizador.
 

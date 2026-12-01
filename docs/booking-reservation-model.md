@@ -16,7 +16,7 @@ Compatível com [booking-mvp-plan.md](booking-mvp-plan.md), [booking-availabilit
 | starts_at_utc | startsAtUtc | Inteiro Unix em milissegundos, obrigatório |
 | ends_at_utc | endsAtUtc | Mesmo formato, exatamente início + 3.600.000 |
 | local_date | localDate | Data gregoriana real YYYY-MM-DD |
-| starts_at_minute | startsAtMinute | Inteiro 0–1380, múltiplo de 60 |
+| starts_at_minute | startsAtMinute | Inteiro 0–1380, múltiplo de 10 |
 | status | status | confirmed ou cancelled, default confirmed |
 | service_name_snapshot | serviceNameSnapshot | Nome obrigatório, 2–120 caracteres após trim |
 | service_price_cents_snapshot | servicePriceCentsSnapshot | Inteiro 0–Number.MAX_SAFE_INTEGER |
@@ -72,12 +72,13 @@ O hook consulta as regras IANA do runtime, não o funcionamento semanal ou as ex
 
 - NOT NULL para referências, instantes, data/minuto locais, status, snapshots e ambos os timestamps de auditoria de criação/atualização.
 - CHECKs com typeof para UTC inteiro dentro do domínio, fim posterior ao início e diferença exata de 3.600.000 ms **em todos os status**. Uma reserva cancelada não perde a forma original do bloco.
-- CHECKs gregorianos para data local, incluindo bissextos, e início local inteiro/múltiplo de 60 entre 00:00 e 23:00.
+- CHECKs gregorianos para data local, incluindo bissextos, e início local inteiro/múltiplo de 10 entre 00:00 e 23:00.
 - CHECK de status e integridade conjunta da auditoria de cancelamento.
 - CHECKs de nome/preço de snapshot.
 - FOREIGN KEYs para clientes, serviços e ator do cancelamento, com ON DELETE RESTRICT e ON UPDATE RESTRICT. Não há cascata que apague histórico. FKs devem permanecer habilitadas por conexão; os testes verificam isso.
 - Índices nas FKs e em (local_date, status) suportam consultas futuras e validações administrativas.
 - Índice **UNIQUE parcial** `bookings_confirmed_start_unique` sobre starts_at_utc, somente WHERE status = 'confirmed'. Ele independe de uma consulta prévia em JavaScript para impedir duas confirmações do mesmo início.
+- Triggers `bookings_no_overlap_insert` e `bookings_no_overlap_update`: recusam qualquer sobreposição parcial entre reservas confirmadas (`SQLITE_CONSTRAINT_TRIGGER`, respondido como 409). São necessários porque os inícios podem diferir em 10 minutos.
 
 A migration usa `this.defer(...)` para criar o índice parcial depois da criação efetiva da tabela, respeitando a fila do Lucid instalado. O down remove somente bookings e seus índices. Tabelas e registros anteriores permanecem intactos.
 

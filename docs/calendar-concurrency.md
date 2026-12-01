@@ -34,7 +34,7 @@ A primeira operação de todas as transações de criação de reserva, alteraç
 
 Alterações incompatíveis com reservas confirmed ainda não encerradas, incluindo em andamento, continuam recusadas com 409 e rollback integral. Nenhum registro de reserva, snapshot, status ou auditoria é modificado automaticamente. Uma liberação não ignora expediente, almoço, bloqueios semanais, outras exceções ou ocupação.
 
-O calendário aceita apenas horas cheias e blocos de 60 minutos; abertura 00:00–23:00, encerramento até 24:00, sem expediente atravessando a meia-noite. Intervalos ativos devem ficar dentro do expediente e não se sobrepor. Limites parciais como 10:30 são inválidos na configuração atual. O motor usa interseção de intervalos e exige que o bloco inteiro termine dentro do expediente; não foi introduzida duração variável por serviço.
+Abertura (00:00–23:00), encerramento (até 24:00, incluindo 23:59) e intervalos são ajustáveis de 10 em 10 minutos; bloqueios usam horas cheias. Intervalos e bloqueios retiram todo atendimento de 60 minutos que tocam. Ao mudar a abertura, reservas confirmadas que ainda cabem no expediente são mantidas, mesmo fora dos novos inícios, e a disponibilidade exclui o que se sobrepõe a elas. Não há expediente atravessando a meia-noite. Intervalos ativos devem ficar dentro do expediente e não se sobrepor. Limites parciais como 10:30 são inválidos apenas em bloqueios. O motor usa interseção de intervalos e exige que o bloco inteiro termine dentro do expediente; não foi introduzida duração variável por serviço.
 
 ## Validação isolada
 

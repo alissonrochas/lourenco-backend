@@ -345,6 +345,70 @@ test.group('public booking creation', (group) => {
     assert.equal(await count('customers'), 1)
   })
 
+  test('starts follow the opening time and never overlap a booking made before it changed', async () => {
+    await WeeklyOpeningHour.query().where('weekday', 1).update({ opensAtMinute: 550 })
+    const starts = async () => {
+      const response = await fetch(`${baseUrl}/api/availability?date=${date}`)
+      assert.equal(response.status, 200)
+      const body = (await response.json()) as { data: { slots: { startsAtMinute: number }[] } }
+      return body.data.slots.map((slot) => slot.startsAtMinute)
+    }
+    assert.deepEqual(await starts(), [550, 610, 670, 730, 790, 850, 910, 970])
+    await submit({ ...input(), startsAtMinute: 600 }, 409)
+    const booked = await submit({ ...input(), startsAtMinute: 610 })
+    assert.equal(booked.data.startsAtLocal, `${date}T10:10:00.000-03:00`)
+
+    // Back to 09:00: 10:00 and 11:00 both touch the 10:10-11:10 booking.
+    await WeeklyOpeningHour.query().where('weekday', 1).update({ opensAtMinute: 540 })
+    assert.deepEqual(await starts(), [540, 720, 780, 840, 900, 960, 1020])
+    await submit({ ...input(), startsAtMinute: 600 }, 409)
+    await submit({ ...input(), startsAtMinute: 660 }, 409)
+    await submit({ ...input(), startsAtMinute: 540 })
+    assert.equal(await count('bookings'), 2)
+  })
+
+  test('the database itself refuses overlapping confirmed bookings, also when reconfirmed', async () => {
+    const first = await submit()
+    const row = await db.from('bookings').where('id', first.data.id).first()
+    const shifted = {
+      ...row,
+      id: row.id + 1,
+      starts_at_utc: row.starts_at_utc + 600000,
+      ends_at_utc: row.ends_at_utc + 600000,
+      starts_at_minute: 550,
+    }
+    const overlaps = { code: 'SQLITE_CONSTRAINT_TRIGGER' }
+    await assert.rejects(() => db.table('bookings').insert(shifted).exec(), overlaps)
+    const admin = await User.create({
+      fullName: 'Admin de teste',
+      email: 'overlap-admin@example.test',
+      password: 'test-only-password',
+    })
+    const cancelled = {
+      status: 'cancelled',
+      cancelled_at_utc: 1,
+      cancelled_by_user_id: admin.id,
+      cancellation_reason: 'Teste',
+    }
+    await db.table('bookings').insert({ ...shifted, ...cancelled })
+    await assert.rejects(
+      () =>
+        db
+          .from('bookings')
+          .where('id', shifted.id)
+          .update({
+            status: 'confirmed',
+            cancelled_at_utc: null,
+            cancelled_by_user_id: null,
+            cancellation_reason: null,
+          })
+          .exec(),
+      overlaps
+    )
+    // Touching limits are not an overlap.
+    await submit({ ...input(), startsAtMinute: 600 })
+  })
+
   test('service edits do not rewrite the original booking snapshots', async () => {
     const first = await submit()
     service.merge({ name: 'Preço novo', priceCents: 9900 })

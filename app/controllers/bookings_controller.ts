@@ -47,7 +47,12 @@ export default class BookingsController {
           message: 'Dados inválidos ou serviço indisponível.',
         })
       const code = (error as { code?: string })?.code
-      if (error instanceof BookingSlotUnavailableError || code === 'SQLITE_CONSTRAINT_UNIQUE')
+      // UNIQUE: same start. TRIGGER: partial overlap with a confirmed booking.
+      if (
+        error instanceof BookingSlotUnavailableError ||
+        code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        code === 'SQLITE_CONSTRAINT_TRIGGER'
+      )
         return ctx.response.conflict({
           message: 'Horário indisponível. Consulte os horários novamente.',
         })

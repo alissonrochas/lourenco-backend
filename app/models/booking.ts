@@ -5,7 +5,7 @@ import Customer from '#models/customer'
 import Service from '#models/service'
 import User from '#models/user'
 import { isLocalCalendarDate, calendarDayNumber } from '#services/calendar_exception_rules'
-import { BOOKING_TIMEZONE } from '#services/booking_availability_engine'
+import { BOOKING_TIMEZONE, SCHEDULE_STEP_MINUTES } from '#services/booking_availability_engine'
 
 export class InvalidBookingTimeError extends Error {
   constructor() {
@@ -50,7 +50,7 @@ export default class Booking extends BaseModel {
       !Number.isInteger(record.startsAtMinute) ||
       record.startsAtMinute < 0 ||
       record.startsAtMinute > 1380 ||
-      record.startsAtMinute % 60 !== 0
+      record.startsAtMinute % SCHEDULE_STEP_MINUTES !== 0
     )
       fail()
     const start = DateTime.fromMillis(record.startsAtUtc, { zone: BOOKING_TIMEZONE })

@@ -83,6 +83,29 @@ test.group('pure booking availability engine', () => {
     )
   })
 
+  test('candidates start at the opening time and the last one must end by closing', () => {
+    const at = (opensAtMinute: number, closesAtMinute: number) =>
+      starts(rules({ weekly: { isActive: true, opensAtMinute, closesAtMinute } }))
+    assert.deepEqual(at(550, 1080), [550, 610, 670, 730, 790, 850, 910, 970])
+    assert.deepEqual(at(1370, 1439), [1370])
+    assert.deepEqual(at(1380, 1439), [])
+    assert.deepEqual(at(1380, 1440), [1380])
+    assert.deepEqual(at(550, 600), [])
+    assert.deepEqual(at(550, 1438), [])
+  })
+
+  test('full-hour blocks exclude every start they touch', () => {
+    assert.deepEqual(
+      starts(
+        rules({
+          weekly: { isActive: true, opensAtMinute: 550, closesAtMinute: 840 },
+          dateSlotBlocks: [{ startsAtMinute: 600, isBlocked: true }],
+        })
+      ),
+      [670, 730]
+    )
+  })
+
   test('any intersection with an active break excludes the entire slot; touching boundaries do not', () => {
     assert.deepEqual(
       starts(rules({ breaks: [{ startsAtMinute: 720, endsAtMinute: 780, isActive: true }] })),

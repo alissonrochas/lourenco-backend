@@ -74,20 +74,27 @@ export default class BookingAvailabilityService {
       const result = calculateBookingAvailability(localDate, rules, now)
       if (result.slots.length === 0) return result
       // Calendar and occupancy share the same snapshot, including uncommitted writes.
-      // Select only UTC starts (no identity, customer, audit or administrative fields).
+      // Select only UTC limits (no identity, customer, audit or administrative fields).
+      // Compare whole intervals: bookings made before the opening time changed may
+      // start at other minutes and still take part of a slot.
+      const candidates = result.slots.map((slot) => ({
+        slot,
+        start: DateTime.fromISO(slot.startsAtUtc).toMillis(),
+        end: DateTime.fromISO(slot.endsAtUtc).toMillis(),
+      }))
       const occupied = await Booking.query({ client })
         .where('status', 'confirmed')
-        .whereIn(
-          'startsAtUtc',
-          result.slots.map((slot) => DateTime.fromISO(slot.startsAtUtc).toMillis())
-        )
-        .select('startsAtUtc')
-      const starts = new Set(occupied.map((booking) => booking.startsAtUtc))
+        .where('startsAtUtc', '<', candidates[candidates.length - 1].end)
+        .where('endsAtUtc', '>', candidates[0].start)
+        .select(['startsAtUtc', 'endsAtUtc'])
       return {
         ...result,
-        slots: result.slots.filter(
-          (slot) => !starts.has(DateTime.fromISO(slot.startsAtUtc).toMillis())
-        ),
+        slots: candidates
+          .filter(
+            ({ start, end }) =>
+              !occupied.some((booking) => booking.startsAtUtc < end && booking.endsAtUtc > start)
+          )
+          .map(({ slot }) => slot),
       }
     }
     // An external transaction is neither committed nor rolled back by this service.

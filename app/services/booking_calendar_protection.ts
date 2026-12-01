@@ -1,8 +1,9 @@
-import { DateTime } from 'luxon'
+import type { DateTime } from 'luxon'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Booking from '#models/booking'
 import {
-  calculateBookingAvailability,
+  BOOKING_SLOT_MINUTES,
+  fitsCalendar,
   localWeekday,
   type AvailabilityRules,
 } from '#services/booking_availability_engine'
@@ -21,17 +22,12 @@ export async function protectWeeklyBookings(
   const bookings = await Booking.query({ client })
     .where('status', 'confirmed')
     .where('endsAtUtc', '>', now.toMillis())
-    .select(['localDate', 'startsAtMinute', 'startsAtUtc'])
+    .select(['localDate', 'startsAtMinute'])
   for (const booking of bookings) {
     if (localWeekday(booking.localDate) !== weekday) continue
-    // Calendar eligibility only, including an ongoing block. Never count its own occupancy.
-    const result = calculateBookingAvailability(
-      booking.localDate,
-      rules,
-      DateTime.fromMillis(booking.startsAtUtc - 1)
-    )
-    if (!result.slots.some((slot) => slot.startsAtMinute === booking.startsAtMinute))
-      throw new BookingCalendarConflictError()
+    // Calendar eligibility only, including an ongoing booking. It must still fit the new
+    // hours, but need not match the new start times: availability prevents overlaps.
+    if (!fitsCalendar(booking.startsAtMinute, rules)) throw new BookingCalendarConflictError()
   }
 }
 
@@ -48,6 +44,13 @@ export async function protectDateBookings(
     .where('localDate', input.localDate)
     .where('status', 'confirmed')
     .where('endsAtUtc', '>', now.toMillis())
-  if (!input.dayBlock?.isBlocked) query.whereIn('startsAtMinute', starts)
-  if (await query.select('id').first()) throw new BookingCalendarConflictError()
+  const bookings = await query.select('startsAtMinute')
+  if (
+    bookings.some(
+      (booking) =>
+        input.dayBlock?.isBlocked ||
+        starts.some((start) => Math.abs(start - booking.startsAtMinute) < BOOKING_SLOT_MINUTES)
+    )
+  )
+    throw new BookingCalendarConflictError()
 }
