@@ -30,7 +30,7 @@ export default class AdminBookingsController {
       return ctx.response.forbidden({ message: 'Acesso permitido apenas para administradores.' })
     if (error instanceof AdminBookingConflictError)
       return ctx.response.conflict({
-        message: 'Somente reservas confirmadas ainda não iniciadas podem ser canceladas.',
+        message: 'O estado atual da reserva não permite esta ação. Atualize a agenda.',
       })
     const code = (error as { code?: string })?.code ?? ''
     if (
@@ -86,5 +86,24 @@ export default class AdminBookingsController {
     } catch (error) {
       return this.failure(ctx, error)
     }
+  }
+
+  private async changeCompletion(ctx: HttpContext, action: 'complete' | 'reopen') {
+    ctx.response.header('Cache-Control', 'no-store')
+    try {
+      const params = await adminBookingIdValidator.validate({ id: ctx.params.id })
+      const booking = await this.service[action](Number(params.id), ctx.auth.use('web').user!.id)
+      return await ctx.serialize(AdminBookingTransformer.transform(booking))
+    } catch (error) {
+      return this.failure(ctx, error)
+    }
+  }
+
+  complete(ctx: HttpContext) {
+    return this.changeCompletion(ctx, 'complete')
+  }
+
+  reopen(ctx: HttpContext) {
+    return this.changeCompletion(ctx, 'reopen')
   }
 }

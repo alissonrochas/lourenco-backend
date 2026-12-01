@@ -25,6 +25,8 @@ export default class Booking extends BaseModel {
   @column() declare status: BookingStatus
   @column() declare serviceNameSnapshot: string
   @column() declare servicePriceCentsSnapshot: number
+  /** Set when the appointment was carried out; the status stays confirmed. */
+  @column() declare completedAtUtc: number | null
   @column() declare cancelledAtUtc: number | null
   @column() declare cancelledByUserId: number | null
   @column() declare cancellationReason: string | null

@@ -49,6 +49,14 @@ router
       () => import('#controllers/admin_bookings_controller'),
       'cancel',
     ])
+    router.post('/api/admin/bookings/:id/complete', [
+      () => import('#controllers/admin_bookings_controller'),
+      'complete',
+    ])
+    router.post('/api/admin/bookings/:id/reopen', [
+      () => import('#controllers/admin_bookings_controller'),
+      'reopen',
+    ])
     router.get('/api/admin/me', [() => import('#controllers/admin_auth_controller'), 'me'])
     router.post('/api/admin/setup/complete', [
       () => import('#controllers/admin_setup_controller'),

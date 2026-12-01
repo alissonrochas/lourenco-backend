@@ -18,6 +18,7 @@ export default class AdminBookingTransformer extends BaseTransformer<Booking> {
       timezone: BOOKING_TIMEZONE,
       slotDurationMinutes: BOOKING_SLOT_MINUTES,
       status: booking.status,
+      completedAtUtc: booking.completedAtUtc ?? null,
       cancellation:
         booking.status === 'cancelled'
           ? {
