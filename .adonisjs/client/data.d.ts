@@ -6,10 +6,40 @@
 /// <reference path="./manifest.d.ts" />
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type { InferSharedProps, InferFlashData } from '@adonisjs/inertia/types'
+import type AdminBookingTransformer from '#transformers/admin_booking_transformer'
+import type BookingSettingsTransformer from '#transformers/booking_settings_transformer'
+import type CalendarExceptionsTransformer from '#transformers/calendar_exceptions_transformer'
+import type PublicAvailabilityTransformer from '#transformers/public_availability_transformer'
+import type PublicBookingTransformer from '#transformers/public_booking_transformer'
+import type ServiceTransformer from '#transformers/service_transformer'
 import type UserTransformer from '#transformers/user_transformer'
 import type InertiaMiddleware from '#middleware/inertia_middleware'
 
 export namespace Data {
+  export type AdminBooking = InferData<AdminBookingTransformer>
+  export namespace AdminBooking {
+    export type Variants = InferVariants<AdminBookingTransformer>
+  }
+  export type BookingSettings = InferData<BookingSettingsTransformer>
+  export namespace BookingSettings {
+    export type Variants = InferVariants<BookingSettingsTransformer>
+  }
+  export type CalendarExceptions = InferData<CalendarExceptionsTransformer>
+  export namespace CalendarExceptions {
+    export type Variants = InferVariants<CalendarExceptionsTransformer>
+  }
+  export type PublicAvailability = InferData<PublicAvailabilityTransformer>
+  export namespace PublicAvailability {
+    export type Variants = InferVariants<PublicAvailabilityTransformer>
+  }
+  export type PublicBooking = InferData<PublicBookingTransformer>
+  export namespace PublicBooking {
+    export type Variants = InferVariants<PublicBookingTransformer>
+  }
+  export type Service = InferData<ServiceTransformer>
+  export namespace Service {
+    export type Variants = InferVariants<ServiceTransformer>
+  }
   export type User = InferData<UserTransformer>
   export namespace User {
     export type Variants = InferVariants<UserTransformer>

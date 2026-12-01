@@ -5,7 +5,16 @@
 
 export const controllers = {
   AdminAuth: () => import('#controllers/admin_auth_controller'),
+  AdminBookingSettings: () => import('#controllers/admin_booking_settings_controller'),
+  AdminBookings: () => import('#controllers/admin_bookings_controller'),
+  AdminCalendarExceptions: () => import('#controllers/admin_calendar_exceptions_controller'),
+  AdminCustomers: () => import('#controllers/admin_customers_controller'),
+  AdminServices: () => import('#controllers/admin_services_controller'),
+  AdminSetup: () => import('#controllers/admin_setup_controller'),
+  Availability: () => import('#controllers/availability_controller'),
+  Bookings: () => import('#controllers/bookings_controller'),
   Customers: () => import('#controllers/customers_controller'),
   NewAccount: () => import('#controllers/new_account_controller'),
+  Services: () => import('#controllers/services_controller'),
   Session: () => import('#controllers/session_controller'),
 }
