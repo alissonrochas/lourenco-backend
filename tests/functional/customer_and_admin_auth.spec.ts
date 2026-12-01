@@ -109,6 +109,81 @@ test.group('customer registration and admin authorization', (group) => {
     assert.equal(await User.query().where('email', 'Lucas Silva').first(), null)
   })
 
+  test('it returns only the name for a whole registered phone', async () => {
+    await Customer.create({
+      name: 'Lucas Silva',
+      phone: '11999991234',
+      phoneNormalized: '11999991234',
+    })
+    await Customer.create({ name: 'Cadastro Antigo', phone: '11988887777' })
+    const before = await Customer.query().orderBy('id')
+    let cookie = ''
+    for (const [phone, name] of [
+      ['(11) 99999-1234', 'Lucas Silva'],
+      ['11988887777', 'Cadastro Antigo'],
+      ['1199999123', null],
+      ['11900000000', null],
+    ]) {
+      const result = await postJson('/api/customers/lookup', { phone }, cookie)
+      cookie = result.cookieHeader
+      assert.equal(result.response.status, 200)
+      assert.equal(result.response.headers.get('cache-control'), 'no-store')
+      assert.deepEqual(await result.response.json(), { data: { name } })
+    }
+    const after = await Customer.query().orderBy('id')
+    assert.deepEqual(
+      after.map((customer) => customer.serialize()),
+      before.map((customer) => customer.serialize())
+    )
+  })
+
+  test('it refuses a lookup with part of a phone, in the query, or without CSRF', async () => {
+    await Customer.create({
+      name: 'Lucas Silva',
+      phone: '11999991234',
+      phoneNormalized: '11999991234',
+    })
+    let cookie = ''
+    for (const [path, body] of [
+      ['/api/customers/lookup', { phone: '999991234' }],
+      ['/api/customers/lookup', { phone: '%' }],
+      ['/api/customers/lookup', { phone: ['11999991234'] }],
+      ['/api/customers/lookup', {}],
+      ['/api/customers/lookup?phone=11999991234', {}],
+    ] as const) {
+      const result = await postJson(path, body, cookie)
+      cookie = result.cookieHeader
+      assert.equal(result.response.status, 422)
+      assert.doesNotMatch(await result.response.text(), /Lucas/)
+    }
+    const response = await fetch(`${baseUrl}/api/customers/lookup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone: '11999991234' }),
+    })
+    assert.equal(response.status, 403)
+    assert.doesNotMatch(await response.text(), /Lucas/)
+  })
+
+  test('it limits name lookups without affecting registration', async () => {
+    let cookie = ''
+    for (let count = 0; count < 21; count++) {
+      const result = await postJson('/api/customers/lookup', { phone: '11999991234' }, cookie)
+      cookie = result.cookieHeader
+      assert.equal(result.response.status, count < 20 ? 200 : 429)
+      if (count === 20) {
+        assert.ok(Number(result.response.headers.get('retry-after')) > 60)
+        assert.equal(result.response.headers.get('cache-control'), 'no-store')
+      }
+    }
+    const registration = await postJson(
+      '/api/customers',
+      { name: 'Lucas Silva', phone: '11999991234' },
+      cookie
+    )
+    assert.equal(registration.response.status, 200)
+  })
+
   test('it rejects customer listing for unauthenticated users', async () => {
     const response = await fetch(`${baseUrl}/api/customers`)
 

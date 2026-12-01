@@ -31,6 +31,10 @@ router
   .use(middleware.customerRateLimit())
 
 router
+  .post('/api/customers/lookup', [() => import('#controllers/customers_controller'), 'lookup'])
+  .use(middleware.customerLookupRateLimit())
+
+router
   .get('/api/customers', [() => import('#controllers/customers_controller'), 'index'])
   .use(middleware.adminAuth())
 

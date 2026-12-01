@@ -73,6 +73,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'customers.lookup': {
+    methods: ["POST"]
+    pattern: '/api/customers/lookup'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/customer').lookupCustomerValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/customer').lookupCustomerValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['lookup']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['lookup']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/customers_controller').default['lookup']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'customers.index': {
     methods: ["GET","HEAD"]
     pattern: '/api/customers'

@@ -15,6 +15,7 @@ export interface ApiDefinition {
   }
   customers: {
     store: typeof routes['customers.store']
+    lookup: typeof routes['customers.lookup']
     index: typeof routes['customers.index']
   }
   adminAuth: {

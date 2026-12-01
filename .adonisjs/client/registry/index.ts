@@ -38,6 +38,12 @@ const routes = {
     tokens: [[0,"api"],[0,"customers"]],
     types: placeholder as Registry['customers.store']['types'],
   },
+  'customers.lookup': {
+    methods: ["POST"],
+    pattern: '/api/customers/lookup',
+    tokens: [[0,"api"],[0,"customers"],[0,"lookup"]],
+    types: placeholder as Registry['customers.lookup']['types'],
+  },
   'customers.index': {
     methods: ["GET","HEAD"],
     pattern: '/api/customers',
