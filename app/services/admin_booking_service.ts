@@ -42,7 +42,12 @@ export default class AdminBookingService {
     })
   }
 
-  cancel(id: number, reason: string, administratorId: number) {
+  /** Runs a change to one booking under the writer lock and current authority. */
+  private change(
+    id: number,
+    administratorId: number,
+    apply: (booking: Booking, now: number) => void
+  ) {
     return this.database.transaction(async (client) => {
       // Same SQLite writer serialization as booking creation and calendar edits.
       await client.from('booking_settings').where('id', 1).update({ id: 1 })
@@ -58,20 +63,43 @@ export default class AdminBookingService {
         .preload('customer', (query) => query.select(['id', 'name', 'phone']))
         .first()
       if (!booking) throw new AdminBookingNotFoundError()
-      // A valid retry returns the first audit, even if its original time is now past.
-      if (booking.status === 'cancelled') return booking
       const now = this.clock()
-      if (!now.isValid) throw new Error('Invalid cancellation clock')
-      if (booking.status !== 'confirmed' || booking.startsAtUtc <= now.toMillis())
-        throw new AdminBookingConflictError()
-      booking.merge({
-        status: 'cancelled',
-        cancelledAtUtc: now.toMillis(),
-        cancelledByUserId: administrator.id,
-        cancellationReason: reason,
-      })
+      if (!now.isValid) throw new Error('Invalid booking clock')
+      apply(booking, now.toMillis())
+      // Without changes nothing is written, so a valid retry keeps the first audit.
       await booking.save()
       return booking
+    })
+  }
+
+  /** Any pending booking can be cancelled, including a no-show after its start. */
+  cancel(id: number, reason: string, administratorId: number) {
+    return this.change(id, administratorId, (booking, now) => {
+      if (booking.status === 'cancelled') return
+      if (booking.completedAtUtc) throw new AdminBookingConflictError()
+      booking.merge({
+        status: 'cancelled',
+        cancelledAtUtc: now,
+        cancelledByUserId: administratorId,
+        cancellationReason: reason,
+      })
+    })
+  }
+
+  /** Any pending booking can be completed, even before its start. */
+  complete(id: number, administratorId: number) {
+    return this.change(id, administratorId, (booking, now) => {
+      if (booking.completedAtUtc) return
+      if (booking.status !== 'confirmed') throw new AdminBookingConflictError()
+      booking.completedAtUtc = now
+    })
+  }
+
+  /** Undoes a completion, returning the booking to pending. */
+  reopen(id: number, administratorId: number) {
+    return this.change(id, administratorId, (booking) => {
+      if (booking.status !== 'confirmed') throw new AdminBookingConflictError()
+      if (booking.completedAtUtc) booking.completedAtUtc = null
     })
   }
 }

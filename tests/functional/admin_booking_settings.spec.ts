@@ -347,6 +347,21 @@ test.group('administrative weekly booking settings API', (group) => {
     )
   })
 
+  test('ten-minute breaks are saved and returned exactly, without loosening hourly blocks', async () => {
+    const { cookie } = await login()
+    const short = [
+      { startsAtMinute: 610, endsAtMinute: 620, isActive: true },
+      { startsAtMinute: 730, endsAtMinute: 770, isActive: true },
+    ]
+    const body = await patch([{ ...monday, breaks: short, slotBlocks: [] }], cookie)
+    assert.deepEqual(body.data.days[0].breaks, short)
+    for (const change of [
+      { breaks: [{ startsAtMinute: 735, endsAtMinute: 780, isActive: false }] },
+      { slotBlocks: [{ startsAtMinute: 610, isBlocked: false }] },
+    ])
+      await patch([{ weekday: 1, ...change }], cookie, 422)
+  })
+
   test('unknown fields and internal IDs or timestamps are rejected at every level', async () => {
     const { cookie } = await login()
     const before = await snapshot()

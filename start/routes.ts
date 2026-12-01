@@ -31,6 +31,10 @@ router
   .use(middleware.customerRateLimit())
 
 router
+  .post('/api/customers/lookup', [() => import('#controllers/customers_controller'), 'lookup'])
+  .use(middleware.customerLookupRateLimit())
+
+router
   .get('/api/customers', [() => import('#controllers/customers_controller'), 'index'])
   .use(middleware.adminAuth())
 
@@ -45,11 +49,31 @@ router
       () => import('#controllers/admin_bookings_controller'),
       'index',
     ])
+    router.post('/api/admin/bookings', [
+      () => import('#controllers/admin_bookings_controller'),
+      'store',
+    ])
+    router.post('/api/admin/customers', [
+      () => import('#controllers/admin_customers_controller'),
+      'store',
+    ])
     router.post('/api/admin/bookings/:id/cancel', [
       () => import('#controllers/admin_bookings_controller'),
       'cancel',
     ])
+    router.post('/api/admin/bookings/:id/complete', [
+      () => import('#controllers/admin_bookings_controller'),
+      'complete',
+    ])
+    router.post('/api/admin/bookings/:id/reopen', [
+      () => import('#controllers/admin_bookings_controller'),
+      'reopen',
+    ])
     router.get('/api/admin/me', [() => import('#controllers/admin_auth_controller'), 'me'])
+    router.post('/api/admin/setup/complete', [
+      () => import('#controllers/admin_setup_controller'),
+      'complete',
+    ])
     router.get('/api/admin/calendar-exceptions', [
       () => import('#controllers/admin_calendar_exceptions_controller'),
       'index',
@@ -77,6 +101,10 @@ router
     router.patch('/api/admin/services/:id', [
       () => import('#controllers/admin_services_controller'),
       'update',
+    ])
+    router.delete('/api/admin/services/:id', [
+      () => import('#controllers/admin_services_controller'),
+      'destroy',
     ])
     router.post('/api/admin/services', [
       () => import('#controllers/admin_services_controller'),

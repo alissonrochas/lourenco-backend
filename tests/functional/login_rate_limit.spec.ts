@@ -123,7 +123,7 @@ test.group('login limiter memory regression with real HTTP and isolated SQLite',
     const booking = await postJson(
       '/api/bookings',
       {
-        serviceId: 1,
+        serviceIds: [1],
         localDate: '2099-01-01',
         startsAtMinute: 540,
         name: 'Synthetic customer',

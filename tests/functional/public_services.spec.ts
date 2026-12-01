@@ -12,6 +12,7 @@ const fields = [
   'id',
   'name',
   'description',
+  'icon',
   'priceCents',
   'durationMinutes',
   'isActive',

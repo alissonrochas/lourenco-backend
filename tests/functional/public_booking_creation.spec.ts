@@ -23,7 +23,7 @@ let now: DateTime
 let originalClock: () => number
 let service: Service
 const input = () => ({
-  serviceId: service.id,
+  serviceIds: [service.id],
   localDate: date,
   startsAtMinute: 540,
   name: 'Cliente Exemplo',
@@ -40,7 +40,7 @@ type BookingResponse = {
     startsAtLocal: string
     endsAtLocal: string
     timezone: string
-    slotDurationMinutes: number
+    durationMinutes: number
   }
   message?: string
 }
@@ -86,6 +86,9 @@ class UniqueService extends BookingCreationService {
     throw Object.assign(new Error('private SQL'), { code: 'SQLITE_CONSTRAINT_UNIQUE' })
   }
 }
+
+const grid = (from: number, to: number) =>
+  Array.from({ length: (to - from) / 30 + 1 }, (_, index) => from + index * 30)
 
 test.group('public booking creation', (group) => {
   group.each.setup(async () => {
@@ -135,7 +138,7 @@ test.group('public booking creation', (group) => {
         'startsAtLocal',
         'endsAtLocal',
         'timezone',
-        'slotDurationMinutes',
+        'durationMinutes',
         'status',
       ].sort()
     )
@@ -145,7 +148,7 @@ test.group('public booking creation', (group) => {
     assert.equal(body.data.startsAtLocal, `${date}T09:00:00.000-03:00`)
     assert.equal(body.data.endsAtLocal, `${date}T10:00:00.000-03:00`)
     assert.equal(body.data.timezone, 'America/Sao_Paulo')
-    assert.equal(body.data.slotDurationMinutes, 60)
+    assert.equal(body.data.durationMinutes, 60)
     const booking = await Booking.findOrFail(body.data.id)
     assert.equal(booking.startsAtUtc, DateTime.fromISO(`${date}T12:00:00Z`).toMillis())
     assert.equal(booking.endsAtUtc - booking.startsAtUtc, 3600000)
@@ -209,7 +212,7 @@ test.group('public booking creation', (group) => {
     service.isActive = false
     await service.save()
     const inactive = await submit(input(), 422)
-    const missing = await submit({ ...input(), serviceId: 9999999 }, 422)
+    const missing = await submit({ ...input(), serviceIds: [9999999] }, 422)
     assert.deepEqual(inactive, missing)
     assert.equal(await count('customers'), 0)
     assert.equal(await count('bookings'), 0)
@@ -275,11 +278,16 @@ test.group('public booking creation', (group) => {
       { startsAtMinute: 540.5 },
       { startsAtMinute: '540' },
       { startsAtMinute: null },
-      { serviceId: '1' },
-      { serviceId: 0 },
-      { serviceId: 1.5 },
-      { serviceId: null },
-      { serviceId: Number.MAX_SAFE_INTEGER + 1 },
+      { serviceId: service.id },
+      { serviceIds: service.id },
+      { serviceIds: [] },
+      { serviceIds: ['1'] },
+      { serviceIds: [0] },
+      { serviceIds: [1.5] },
+      { serviceIds: null },
+      { serviceIds: [service.id, service.id] },
+      { serviceIds: Array.from({ length: 11 }, (_, index) => index + 1) },
+      { serviceIds: [Number.MAX_SAFE_INTEGER + 1] },
       { name: 'a' },
       { name: 'a'.repeat(121) },
       { name: null },
@@ -343,6 +351,149 @@ test.group('public booking creation', (group) => {
     assert.equal(JSON.stringify(body).includes('71999999999'), false)
     assert.equal(await count('bookings'), 1)
     assert.equal(await count('customers'), 1)
+  })
+
+  test('starts follow the opening time and never overlap a booking made before it changed', async () => {
+    await WeeklyOpeningHour.query().where('weekday', 1).update({ opensAtMinute: 550 })
+    const starts = async () => {
+      const response = await fetch(
+        `${baseUrl}/api/availability?date=${date}&serviceIds=${service.id}`
+      )
+      assert.equal(response.status, 200)
+      const body = (await response.json()) as { data: { slots: { startsAtMinute: number }[] } }
+      return body.data.slots.map((slot) => slot.startsAtMinute)
+    }
+    assert.deepEqual(await starts(), grid(550, 1000))
+    await submit({ ...input(), startsAtMinute: 600 }, 409)
+    const booked = await submit({ ...input(), startsAtMinute: 610 })
+    assert.equal(booked.data.startsAtLocal, `${date}T10:10:00.000-03:00`)
+
+    // Back to 09:00: every start from 09:30 to 11:00 touches the 10:10-11:10 booking.
+    await WeeklyOpeningHour.query().where('weekday', 1).update({ opensAtMinute: 540 })
+    assert.deepEqual(await starts(), [540, ...grid(690, 1020)])
+    await submit({ ...input(), startsAtMinute: 600 }, 409)
+    await submit({ ...input(), startsAtMinute: 660 }, 409)
+    await submit({ ...input(), startsAtMinute: 540 })
+    assert.equal(await count('bookings'), 2)
+  })
+
+  test('several services form one booking with all their time, names and prices', async () => {
+    const beard = await Service.create({
+      name: 'Barba',
+      priceCents: 3000,
+      durationMinutes: 35,
+      isActive: true,
+    })
+    await service.merge({ durationMinutes: 60 }).save()
+    const serviceIds = [beard.id, service.id]
+    const response = await fetch(
+      `${baseUrl}/api/availability?date=${date}&serviceIds=${serviceIds}`
+    )
+    const body = (await response.json()) as {
+      data: { durationMinutes: number; slots: { startsAtMinute: number; endsAtMinute: number }[] }
+    }
+    // 95 minutes take four slots.
+    assert.equal(body.data.durationMinutes, 120)
+    assert.ok(body.data.slots.every((slot) => slot.endsAtMinute - slot.startsAtMinute === 120))
+    const booked = await submit({ ...input(), serviceIds })
+    assert.equal(booked.data.serviceName, `Barba + ${service.name}`)
+    assert.equal(booked.data.priceCents, 3000 + service.priceCents)
+    assert.equal(booked.data.durationMinutes, 120)
+    assert.equal(booked.data.endsAtLocal, `${date}T11:00:00.000-03:00`)
+    const rows = await db.from('booking_services').orderBy('position')
+    assert.deepEqual(
+      rows.map((row) => [
+        row.booking_id,
+        row.service_id,
+        row.position,
+        row.service_name_snapshot,
+        row.price_cents_snapshot,
+      ]),
+      [
+        [booked.data.id, beard.id, 1, 'Barba', 3000],
+        [booked.data.id, service.id, 2, service.name, service.priceCents],
+      ]
+    )
+    // One unavailable service refuses the whole booking.
+    await beard.merge({ isActive: false }).save()
+    await submit({ ...input(), startsAtMinute: 900, serviceIds }, 422)
+    const refused = await fetch(`${baseUrl}/api/availability?date=${date}&serviceIds=${serviceIds}`)
+    assert.equal(refused.status, 422)
+    const reason = (await refused.json()) as { code: string }
+    assert.equal(reason.code, 'BOOKING_SERVICE_UNAVAILABLE')
+    assert.equal(await count('bookings'), 1)
+  })
+
+  test('a 45-minute booking takes two 30-minute slots from the next customer', async () => {
+    await WeeklyOpeningHour.query()
+      .where('weekday', 1)
+      .update({ opensAtMinute: 540, closesAtMinute: 660 })
+    const quick = await Service.create({
+      name: 'Sobrancelha',
+      priceCents: 2000,
+      durationMinutes: 30,
+      isActive: true,
+    })
+    await service.merge({ durationMinutes: 45 }).save()
+    const starts = async (id: number) => {
+      const response = await fetch(`${baseUrl}/api/availability?date=${date}&serviceIds=${id}`)
+      const body = (await response.json()) as { data: { slots: { startsAtMinute: number }[] } }
+      return body.data.slots.map((slot) => slot.startsAtMinute)
+    }
+    assert.deepEqual(await starts(quick.id), [540, 570, 600, 630])
+    assert.deepEqual(await starts(service.id), [540, 570, 600])
+    const booked = await submit({ ...input(), startsAtMinute: 570 })
+    assert.equal(booked.data.durationMinutes, 60)
+    // 09:30-10:30 is taken: only 09:00 and 10:30 remain, and no hour is free.
+    assert.deepEqual(await starts(quick.id), [540, 630])
+    assert.deepEqual(await starts(service.id), [])
+    await submit({ ...input(), startsAtMinute: 540 }, 409)
+    await submit({ ...input(), serviceIds: [quick.id], startsAtMinute: 600 }, 409)
+    const last = await submit({ ...input(), serviceIds: [quick.id], startsAtMinute: 630 })
+    assert.equal(last.data.durationMinutes, 30)
+    assert.equal(last.data.endsAtLocal, `${date}T11:00:00.000-03:00`)
+  })
+
+  test('the database itself refuses overlapping confirmed bookings, also when reconfirmed', async () => {
+    const first = await submit()
+    const row = await db.from('bookings').where('id', first.data.id).first()
+    const shifted = {
+      ...row,
+      id: row.id + 1,
+      starts_at_utc: row.starts_at_utc + 600000,
+      ends_at_utc: row.ends_at_utc + 600000,
+      starts_at_minute: 550,
+    }
+    const overlaps = { code: 'SQLITE_CONSTRAINT_TRIGGER' }
+    await assert.rejects(() => db.table('bookings').insert(shifted).exec(), overlaps)
+    const admin = await User.create({
+      fullName: 'Admin de teste',
+      email: 'overlap-admin@example.test',
+      password: 'test-only-password',
+    })
+    const cancelled = {
+      status: 'cancelled',
+      cancelled_at_utc: 1,
+      cancelled_by_user_id: admin.id,
+      cancellation_reason: 'Teste',
+    }
+    await db.table('bookings').insert({ ...shifted, ...cancelled })
+    await assert.rejects(
+      () =>
+        db
+          .from('bookings')
+          .where('id', shifted.id)
+          .update({
+            status: 'confirmed',
+            cancelled_at_utc: null,
+            cancelled_by_user_id: null,
+            cancellation_reason: null,
+          })
+          .exec(),
+      overlaps
+    )
+    // Touching limits are not an overlap.
+    await submit({ ...input(), startsAtMinute: 600 })
   })
 
   test('service edits do not rewrite the original booking snapshots', async () => {
@@ -439,7 +590,7 @@ test.group('public booking creation', (group) => {
     assert.equal(response.status, 422)
     assert.deepEqual(await response.json(), { message: 'Envie uma reserva JSON válida.' })
     const queryOnly = await postJson(
-      `${path}?serviceId=${service.id}&localDate=${date}&startsAtMinute=540&name=Cliente&phone=71999999999`,
+      `${path}?serviceIds=${service.id}&localDate=${date}&startsAtMinute=540&name=Cliente&phone=71999999999`,
       {}
     )
     assert.equal(queryOnly.response.status, 422)

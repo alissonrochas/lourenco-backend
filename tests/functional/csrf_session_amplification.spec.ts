@@ -229,7 +229,7 @@ test.group('CSRF bootstrap with official database store in isolated SQLite', (gr
     const booking = await write(
       '/api/bookings',
       {
-        serviceId: service.id,
+        serviceIds: [service.id],
         localDate: date.toISODate(),
         startsAtMinute: 540,
         name: 'Cliente sintético R07',

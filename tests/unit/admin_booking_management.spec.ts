@@ -5,16 +5,13 @@ import { Database } from '@adonisjs/lucid/database'
 import logger from '@adonisjs/core/services/logger'
 import emitter from '@adonisjs/core/services/emitter'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import AdminBookingService, {
-  AdminBookingConflictError,
-  AdminBookingForbiddenError,
-} from '#services/admin_booking_service'
+import AdminBookingService, { AdminBookingForbiddenError } from '#services/admin_booking_service'
 import BookingCreationService from '#services/booking_creation_service'
 import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 
 const now = DateTime.fromISO('2026-12-01T00:00:00Z')
 const input = {
-  serviceId: 1,
+  serviceIds: [1],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Cliente isolado',
@@ -25,7 +22,7 @@ async function isolated(run: (temporary: Temporary) => Promise<void>) {
   // Same SQLite alias for Lucid's date formatter, with an independent database manager.
   const temporary = await createBookingsDatabase('sqlite')
   try {
-    await temporary.up()
+    await temporary.latest()
     await run(temporary)
   } finally {
     await temporary.cleanup()
@@ -150,7 +147,7 @@ test.group('administrative booking persistence and concurrency', () => {
     })
   })
 
-  test('clock is captured after the writer lock and started bookings reject without audit', async () => {
+  test('clock is captured after the writer lock and recorded by the change', async () => {
     await isolated(async (temporary) => {
       const booking = await new BookingCreationService(temporary.client, () => now).create(input)
       let locked = false
@@ -165,11 +162,12 @@ test.group('administrative booking persistence and concurrency', () => {
       }
       const service = new AdminBookingService(source, () => {
         assert.equal(locked, true)
-        return DateTime.fromMillis(booking.startsAtUtc)
+        return DateTime.fromMillis(booking.startsAtUtc - 1)
       })
-      await assert.rejects(() => service.cancel(booking.id, 'Motivo', 1), AdminBookingConflictError)
+      await service.cancel(booking.id, 'Motivo', 1)
       const row = await temporary.client.from('bookings').where('id', booking.id).first()
-      assert.equal(row.status, 'confirmed')
+      assert.equal(row.status, 'cancelled')
+      assert.equal(row.cancelled_at_utc, booking.startsAtUtc - 1)
     })
   })
 

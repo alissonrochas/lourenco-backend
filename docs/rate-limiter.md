@@ -10,6 +10,7 @@ Esta correção trata exclusivamente o crescimento de memória e a ordem de veri
 | Login por contato | 5 por IP/e-mail / 15 minutos | login-email + IP + e-mail normalizado |
 | Reservas | 10 por IP / minuto | booking-ip + IP |
 | Cadastro de clientes | 20 por IP / minuto | customer-ip + IP |
+| Busca do nome pelo telefone | 20 por IP / 10 minutos | customer-lookup-ip + IP |
 | Disponibilidade | 60 por IP / minuto | availability-ip + IP |
 
 Os dois endpoints de login compartilham os mesmos orçamentos, como antes. A origem do IP continua sendo `ctx.request.ip()` conforme TRUST_PROXY; não foi criada leitura manual de X-Forwarded-For.

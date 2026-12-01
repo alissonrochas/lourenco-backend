@@ -14,7 +14,7 @@ const initial = {
   durationMinutes: 45,
   isActive: true,
 }
-const fields = ['id', ...Object.keys(initial), 'createdAt', 'updatedAt'].sort()
+const fields = ['id', 'icon', ...Object.keys(initial), 'createdAt', 'updatedAt'].sort()
 
 async function jsonResponse(response: Response, status: number) {
   assert.equal(response.status, status)

@@ -3,7 +3,7 @@ import { BaseTransformer } from '@adonisjs/core/transformers'
 
 export default class ServiceTransformer extends BaseTransformer<Service> {
   toObject() {
-    return this.pick(this.resource, [
+    const service = this.pick(this.resource, [
       'id',
       'name',
       'description',
@@ -13,5 +13,6 @@ export default class ServiceTransformer extends BaseTransformer<Service> {
       'createdAt',
       'updatedAt',
     ])
+    return { ...service, icon: this.resource.icon ?? null }
   }
 }

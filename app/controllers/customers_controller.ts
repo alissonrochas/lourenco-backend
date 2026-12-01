@@ -1,5 +1,5 @@
 import Customer from '#models/customer'
-import { createCustomerValidator } from '#validators/customer'
+import { createCustomerValidator, lookupCustomerValidator } from '#validators/customer'
 import { isValidPhone, normalizePhone } from '#services/phone'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -52,5 +52,24 @@ export default class CustomersController {
 
     response.header('Cache-Control', 'no-store')
     return response.ok({ message: 'Solicitação recebida.' })
+  }
+
+  /**
+   * Fills in the name on the booking page. Anyone who knows a customer's whole phone
+   * number can see that name, so return nothing else and never match part of a number.
+   */
+  async lookup({ request, response }: HttpContext) {
+    const payload = await request.validateUsing(lookupCustomerValidator, { data: request.body() })
+    if (!isValidPhone(payload.phone)) {
+      return response.unprocessableEntity({
+        message: 'Informe um telefone válido com 10 a 15 dígitos.',
+      })
+    }
+
+    // The same customer that a booking with this phone would use.
+    const phone = normalizePhone(payload.phone)
+    const customer =
+      (await Customer.findBy('phoneNormalized', phone)) ?? (await Customer.findBy('phone', phone))
+    return response.ok({ data: { name: customer?.name ?? null } })
   }
 }

@@ -1,3 +1,4 @@
+import { serviceIcons } from '#models/service'
 import vine from '@vinejs/vine'
 
 export const createServiceValidator = vine.create({
@@ -9,6 +10,7 @@ export const createServiceValidator = vine.create({
     .maxLength(1000)
     .nullable()
     .optional(),
+  icon: vine.enum(serviceIcons).nullable().optional(),
   priceCents: vine.number({ strict: true }).withoutDecimals().min(0).max(Number.MAX_SAFE_INTEGER),
   durationMinutes: vine.number({ strict: true }).withoutDecimals().min(5).max(480),
   isActive: vine.boolean({ strict: true }).parse((value) => (value === undefined ? true : value)),
@@ -18,7 +20,7 @@ export const createServiceValidator = vine.create({
 // absence distinct from an explicit null, without changing creation defaults.
 const validServicePatch = vine.createRule((value, _options, field) => {
   const input = value as Record<string, unknown>
-  const editable = ['name', 'description', 'priceCents', 'durationMinutes', 'isActive']
+  const editable = ['name', 'description', 'icon', 'priceCents', 'durationMinutes', 'isActive']
   if (!editable.some((key) => Object.hasOwn(input, key))) {
     field.report('Envie pelo menos um campo editável.', 'servicePatch', field)
   }
@@ -40,6 +42,7 @@ export const updateServiceValidator = vine.create(
         .maxLength(1000)
         .nullable()
         .optional(),
+      icon: vine.enum(serviceIcons).nullable().optional(),
       priceCents: vine
         .number({ strict: true })
         .withoutDecimals()

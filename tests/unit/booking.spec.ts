@@ -335,7 +335,7 @@ test.group('Booking model persistence', () => {
           { localDate: '2026-12-29' },
           { startsAtUtc: start + 60000, endsAtUtc: finish + 60000 },
           { endsAtUtc: start - 3600000 },
-          { endsAtUtc: start + 1800000 },
+          { endsAtUtc: start + 900000 },
           { startsAtUtc: start + 0.5, endsAtUtc: finish + 0.5 },
           {
             localDate: '2019-02-16',
@@ -428,6 +428,7 @@ test.group('Booking model persistence', () => {
         const result = await service.calculate('2026-12-28', {
           now: DateTime.fromISO('2026-01-01T00:00:00Z'),
           client: trx,
+          serviceMinutes: 60,
         })
         const slot = result.slots[0]
         const booking = await Booking.create(
@@ -445,6 +446,7 @@ test.group('Booking model persistence', () => {
         const after = await service.calculate('2026-12-28', {
           now: DateTime.fromISO('2026-01-01T00:00:00Z'),
           client: trx,
+          serviceMinutes: 60,
         })
         assert.deepEqual(after, { ...result, slots: result.slots.slice(1) })
         const leapStart = DateTime.fromISO('2028-03-01T02:00:00Z').toMillis()

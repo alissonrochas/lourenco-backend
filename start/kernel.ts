@@ -67,6 +67,7 @@ export const middleware = router.named({
   loginRateLimit: () => import('#middleware/login_rate_limit_middleware'),
   bookingRateLimit: () => import('#middleware/booking_rate_limit_middleware'),
   customerRateLimit: () => import('#middleware/customer_rate_limit_middleware'),
+  customerLookupRateLimit: () => import('#middleware/customer_lookup_rate_limit_middleware'),
   availabilityRateLimit: () =>
     import('#middleware/availability_state_middleware').then((module) => ({
       default: module.AvailabilityRouteRateLimitMiddleware,

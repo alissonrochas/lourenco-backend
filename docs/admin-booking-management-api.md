@@ -1,11 +1,15 @@
-# Consulta e cancelamento administrativos de reservas
+# Consulta, conclusão e cancelamento administrativos de reservas
 
 Disponíveis somente com sessão e papel administrativo atual, pelo `adminAuth` existente:
 
 - `GET /api/admin/bookings?from=YYYY-MM-DD&to=YYYY-MM-DD`
+- `POST /api/admin/bookings`
+- `POST /api/admin/customers`
 - `POST /api/admin/bookings/:id/cancel`
+- `POST /api/admin/bookings/:id/complete`
+- `POST /api/admin/bookings/:id/reopen`
 
-Não há consulta pública de reservas, cancelamento pelo cliente ou reagendamento. Não foram criadas migrations ou dependências. Reutiliza Booking, Customer, User, o índice parcial de confirmações e a auditoria já persistida na reserva.
+Não há consulta pública de reservas, cancelamento pelo cliente ou reagendamento. A migration `1796083200000_add_completed_at_utc_to_bookings` acrescenta a data da conclusão; não há dependências novas. Reutiliza Booking, Customer, User, o índice parcial de confirmações e a auditoria já persistida na reserva.
 
 ## Consulta por data local e paginação
 
@@ -37,8 +41,9 @@ Exemplo ilustrativo:
       "startsAtLocal": "2026-12-28T09:00:00.000-03:00",
       "endsAtLocal": "2026-12-28T10:00:00.000-03:00",
       "timezone": "America/Sao_Paulo",
-      "slotDurationMinutes": 60,
+      "durationMinutes": 60,
       "status": "confirmed",
+      "completedAtUtc": null,
       "cancellation": null
     }
   ],
@@ -63,7 +68,7 @@ Content-Type: application/json
 
 O ID da rota deve ser inteiro positivo canônico e seguro em JavaScript; inválido recebe 422 e um ID válido inexistente recebe 404. Reason é obrigatório, string com 1–500 caracteres após trim. Vazio, null, tipos incorretos e campos desconhecidos recebem 422. Valida-se somente o corpo, sem incluir query ou metadados. Não se aceita ator, status, preço, referências, instantes ou timestamps do cliente. O body parser e sua normalização permanecem os existentes; assim como nas demais escritas, não há detector adicional de chaves JSON repetidas.
 
-**Política conservadora:** somente confirmed com `startsAtUtc > now` pode ser cancelada. Reserva começando exatamente agora, em curso ou já encerrada recebe 409 sem alteração. Não existe correção retroativa de histórico nesta etapa.
+**Política:** qualquer reserva pendente (confirmed com `completedAtUtc` nulo) pode ser cancelada, inclusive depois do início, para registrar uma falta. Reserva concluída recebe 409 sem alteração; desfaça a conclusão antes de cancelar.
 
 Resposta 200 com `{ "data": {...} }`, usando as mesmas propriedades de um item da consulta, status cancelled e:
 
@@ -85,6 +90,29 @@ Cancelar novamente uma reserva já cancelled retorna 200 e a primeira auditoria,
 
 ID, cliente, serviço, início/fim, data/minuto local, snapshots e createdAt são preservados. Lucid atualiza updatedAt no primeiro cancelamento; o cliente não é modificado. Nenhuma reserva é excluída fisicamente. As FKs RESTRICT continuam preservando referências inclusive de registros cancelados.
 
+## Conclusão
+
+`POST /api/admin/bookings/:id/complete` e `/reopen` não usam campos do corpo e exigem sessão administrativa e CSRF. Respondem 200 com a mesma estrutura de um item da consulta, sob a mesma trava e revalidação do cancelamento.
+
+- **complete:** grava `completedAtUtc` (Unix milliseconds UTC) em qualquer reserva confirmed, mesmo antes do início. Em reserva cancelada, recebe 409. Repetir preserva a primeira data.
+- **reopen:** desfaz a conclusão e volta a reserva para pendente. Sem conclusão, não altera nada; em reserva cancelada, recebe 409.
+
+O status continua confirmed: a reserva concluída segue ocupando o horário no índice único, nos triggers de sobreposição e nas proteções do calendário. O CHECK `bookings_completion_valid` impede conclusão em reserva cancelada ou com data inválida. Pendente é toda reserva confirmed com `completedAtUtc` nulo. Reverter a migration apaga as datas de conclusão.
+
+## Novo cliente e novo agendamento pelo painel
+
+As duas escritas exigem sessão administrativa e CSRF e respondem com `Cache-Control: no-store`.
+
+`POST /api/admin/customers` recebe `name` e `phone`, com as regras do cadastro público, e responde 201 com `{ "data": { "id", "name", "phone" } }`. O telefone é salvo só com dígitos. Diferente do cadastro público, um telefone já cadastrado recebe 409 com o nome do cliente existente, que não é alterado. Dados inválidos recebem 422.
+
+`POST /api/admin/bookings` recebe somente `customerId`, `serviceIds` (1 a 10), `localDate` e `startsAtMinute` e responde 201 com a mesma estrutura de um item da consulta. O cliente não é alterado. Datas e horários livres seguem as regras do site, com a mesma trava e os mesmos snapshots da reserva pública, e o papel do administrador é conferido de novo na transação. O limite de reservas futuras por telefone não se aplica, porque o site orienta quem o atinge a procurar a barbearia.
+
+| HTTP | Situação da nova reserva |
+| --- | --- |
+| 404 | Cliente inexistente |
+| 409 | Horário indisponível |
+| 422 | Dados inválidos, serviço inexistente ou inativo, ou data fora do período (`BOOKING_DATE_OUT_OF_RANGE`, com `policy`) |
+
 ## Transação e concorrência
 
 AdminBookingService abre uma transação Lucid. A primeira instrução é o UPDATE sem mudança de valor de booking_settings, inclusive quando o singleton está ausente. Obtém a trava SQLite de escrita **antes** de consultar administrador/reserva, sem criar configurações ou mudar seus timestamps.
@@ -94,7 +122,7 @@ Dentro desse mesmo cliente transacional:
 1. Revalida que o ator autenticado ainda existe e tem papel admin.
 2. Carrega a reserva e o contato por preload limitado.
 3. Verifica status; se cancelled, retorna o histórico original.
-4. Captura o relógio do servidor após a trava e verifica que a reserva ainda não começou.
+4. Captura o relógio do servidor após a trava e verifica que a reserva não foi concluída.
 5. Grava somente status e os três campos de auditoria, pelo Lucid.
 6. Faz commit; qualquer falha reverte a alteração inteira.
 
@@ -122,7 +150,7 @@ Respostas do controller usam JSON e `Cache-Control: no-store`, inclusive com Acc
 | 401 | Sem sessão, middleware existente |
 | 403 | Papel inadequado/revogado ou CSRF inválido; revalidação do ator também pode negar escrita |
 | 404 | ID válido de reserva inexistente |
-| 409 | Reserva confirmada já iniciada ou conflito SQLITE_CONSTRAINT* |
+| 409 | Estado incompatível com a ação ou conflito SQLITE_CONSTRAINT* |
 | 422 | Query, ID, motivo ou campos desconhecidos inválidos |
 | 503 | SQLITE_BUSY*, SQLITE_LOCKED* ou aquisição de conexão indisponível reconhecida |
 | 500 | Erro inesperado com mensagem pública genérica |

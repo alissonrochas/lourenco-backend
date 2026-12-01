@@ -7,8 +7,8 @@ import emitter from '@adonisjs/core/services/emitter'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import BookingCreationService, {
   BookingSlotUnavailableError,
-  BookingServiceUnavailableError,
 } from '#services/booking_creation_service'
+import { BookingServiceUnavailableError } from '#services/booking_services'
 import BookingAvailabilityService from '#services/booking_availability_service'
 import BookingSettingsService from '#services/booking_settings_service'
 import CalendarExceptionsService from '#services/calendar_exceptions_service'
@@ -17,7 +17,7 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 
 const now = DateTime.fromISO('2026-12-01T00:00:00Z')
 const input = {
-  serviceId: 1,
+  serviceIds: [1],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Novo cliente',
@@ -33,7 +33,7 @@ async function isolated(
   // independent manager; no application connection is registered or mutated.
   const temporary = await createBookingsDatabase('sqlite')
   try {
-    await temporary.up()
+    await temporary.latest()
     await run(temporary, new BookingCreationService(temporary.client, () => now))
   } finally {
     await temporary.cleanup()
@@ -90,7 +90,7 @@ test.group('atomic public booking creation in isolated SQLite', () => {
     await isolated(async (temporary, service) => {
       const before = await rows(temporary)
       await assert.rejects(
-        () => service.create({ ...input, serviceId: 99999 }),
+        () => service.create({ ...input, serviceIds: [99999] }),
         BookingServiceUnavailableError
       )
       assert.deepEqual(await rows(temporary), before)

@@ -8,7 +8,7 @@ Este documento é uma proposta para próximas PRs. Nenhuma tabela ou API de agen
 
 - Um barbeiro, uma agenda compartilhada, sem cadastro de profissionais no MVP.
 - Clientes agendam sem conta, senha ou sessão de cliente. Somente administradores gerenciam a agenda.
-- Cada reserva ocupa exatamente 60 minutos, começando em hora cheia local (09:00, 10:00 etc.). Uma reserva por bloco.
+- Cada reserva ocupa exatamente 60 minutos, contados a partir da abertura, ajustável de 10 em 10 minutos (09:10, 10:10 etc.). Uma reserva por bloco.
 - `Service.durationMinutes` continua no catálogo, mas não determina o tamanho do bloco nesta versão, mesmo quando ultrapassa 60 minutos. Uma eventual mudança dessa regra exigirá revisão explícita do produto.
 - Datas e horários locais são interpretados em `America/Sao_Paulo`, usando as regras desse fuso, sem presumir permanentemente um deslocamento UTC fixo. Instantes persistidos em UTC; respostas devem identificar o fuso e incluir offset nos horários.
 - Funcionamento, intervalos e bloqueios são persistidos no backend e editáveis pelo painel futuro, sem editar código ou banco manualmente.
@@ -42,7 +42,7 @@ Para uma data local válida dentro do horizonte permitido:
 
 1. Interpretar a data no fuso da barbearia e carregar configurações persistidas.
 2. Verificar dia semanal ativo e ausência de bloqueio integral da data.
-3. Gerar candidatos em horas cheias cujo intervalo completo de 60 minutos caiba entre abertura e fechamento.
+3. Gerar candidatos de 60 em 60 minutos a partir da abertura cujo intervalo completo de 60 minutos caiba entre abertura e fechamento.
 4. Remover candidatos que intersectem intervalos recorrentes, blocos semanais desativados ou bloqueios específicos da data.
 5. Converter os instantes para UTC e remover horários passados e blocos ocupados por reservas confirmadas.
 6. Retornar apenas os horários disponíveis, sem cliente, telefone, motivo privado do bloqueio ou detalhes das reservas ocupantes.
@@ -55,7 +55,7 @@ Serviços inativos não podem ser escolhidos para novas reservas. Validar o serv
 
 O POST de reserva deve validar entrada e revalidar serviço ativo, funcionamento, bloqueios e ocupação dentro da mesma transação que grava a reserva. Não confiar na disponibilidade enviada pelo navegador.
 
-No SQLite, propor índice único parcial em `bookings(starts_at)` para reservas com status confirmado. Como todos os blocos têm 60 minutos e começam em horas cheias na única agenda, essa unicidade impede duas reservas ativas do mesmo bloco, inclusive em requisições simultâneas. Manter cancelamentos na tabela; o índice libera o bloco quando o status muda para cancelado.
+No SQLite, propor índice único parcial em `bookings(starts_at)` para reservas com status confirmado. Essa unicidade impede duas reservas ativas com o mesmo início, inclusive em requisições simultâneas. Como os inícios podem diferir em 10 minutos, triggers também recusam sobreposições parciais entre reservas confirmadas. Manter cancelamentos na tabela; o índice libera o bloco quando o status muda para cancelado.
 
 A unicidade isolada não impede corrida entre uma reserva e um novo bloqueio. As operações de reserva e alteração de calendário devem compartilhar uma estratégia transacional de escrita: adquirir a trava SQLite antes das leituras decisivas (por exemplo, transação IMMEDIATE, conforme suporte do driver instalado), reconsultar as regras e só então escrever. Validar essa estratégia com testes reais de duas conexões. Tratar SQLITE_BUSY com política limitada de retry/erro controlado; nunca assumir sucesso. Violação da unicidade retorna 409 JSON genérico de horário indisponível, sem identificar o outro cliente.
 

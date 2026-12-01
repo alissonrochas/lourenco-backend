@@ -52,6 +52,9 @@ const patchShape = vine.createRule((value, _options, field) => {
 
 const startMinute = () => vine.number({ strict: true }).withoutDecimals().min(0).max(1380)
 const endMinute = () => vine.number({ strict: true }).withoutDecimals().min(60).max(1440)
+// Breaks may be as short as ten minutes; the service checks the grid and the opening hours.
+const breakMinute = (min: number, max: number) =>
+  vine.number({ strict: true }).withoutDecimals().min(min).max(max)
 
 export const updateBookingSettingsValidator = vine.create(
   vine
@@ -66,8 +69,8 @@ export const updateBookingSettingsValidator = vine.create(
             breaks: vine
               .array(
                 vine.object({
-                  startsAtMinute: startMinute(),
-                  endsAtMinute: endMinute(),
+                  startsAtMinute: breakMinute(0, 1430),
+                  endsAtMinute: breakMinute(10, 1440),
                   isActive: vine.boolean({ strict: true }),
                 })
               )

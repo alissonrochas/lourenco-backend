@@ -1,6 +1,6 @@
 # API administrativa de serviços
 
-A API permite listar, consultar, cadastrar e atualizar parcialmente serviços, incluindo ativação e desativação. Não há exclusão definitiva, PUT, endpoint público de serviços, agendamentos ou mudanças no frontend.
+A API permite listar, consultar, cadastrar e atualizar parcialmente serviços, incluindo ativação e desativação, e excluir serviços que nunca foram reservados. Não há PUT, endpoint público de serviços, agendamentos ou mudanças no frontend.
 
 ## Endpoints
 
@@ -12,8 +12,9 @@ Todos usam o middleware `adminAuth` existente e os cookies de sessão já utiliz
 | GET | `/api/admin/services/:id` | 200, `{ "data": {...} }`; 404 JSON se o ID não for um inteiro positivo seguro ou o serviço não existir |
 | POST | `/api/admin/services` | 201, `{ "data": {...} }`, após validar e persistir |
 | PATCH | `/api/admin/services/:id` | 200, `{ "data": {...} }`, após atualizar os campos enviados; 404 JSON para ID inválido ou ausente |
+| DELETE | `/api/admin/services/:id` | 204 sem corpo; 404 JSON para ID inválido ou ausente; 409 JSON se houver qualquer reserva com o serviço, mesmo como segunda opção ou cancelada |
 
-Uma listagem vazia retorna `{ "data": [] }`. Consultas não precisam de header CSRF. POST e PATCH mantêm a proteção global de CSRF, sem exceções novas.
+Uma listagem vazia retorna `{ "data": [] }`. Consultas não precisam de header CSRF. POST, PATCH e DELETE mantêm a proteção global de CSRF, sem exceções novas.
 
 ## Entrada do cadastro
 
@@ -29,17 +30,18 @@ Uma listagem vazia retorna `{ "data": [] }`. Consultas não precisam de header C
 
 - `name`: string obrigatória, 2–120 caracteres após remover espaços externos.
 - `description`: opcional, aceita `null`, até 1.000 caracteres após trim; vazia, com apenas espaços ou omitida vira `null`.
+- `icon`: opcional, aceita `null`; `corte`, `barba`, `corte-barba`, `sobrancelha`, `acabamento` ou `hidratacao`. Omitido ou `null`, o painel sugere um ícone pelo nome.
 - `priceCents`: número JSON inteiro, entre zero e `Number.MAX_SAFE_INTEGER`.
 - `durationMinutes`: número JSON inteiro entre 5 e 480, inclusive.
 - `isActive`: booleano JSON opcional; quando omitido, usa `true`. `false` é preservado. `null`, números e representações textuais não são aceitos.
 
 Os validators VineJS usam números e booleanos estritos. Valores como `"4500"`, `"30"` e `"false"` não são convertidos silenciosamente. As restrições já existentes no SQLite permanecem como segunda camada de integridade.
 
-Somente os cinco campos de negócio são atribuídos explicitamente ao model. Campos adicionais são ignorados: `id`, `createdAt`, `updatedAt`, nomes de colunas em snake_case, campos de usuários e quaisquer outros dados não podem alterar o registro criado nem registros anteriores. Os timestamps e o ID continuam sendo gerados pelo sistema.
+Somente os seis campos de negócio são atribuídos explicitamente ao model. Campos adicionais são ignorados: `id`, `createdAt`, `updatedAt`, nomes de colunas em snake_case, campos de usuários e quaisquer outros dados não podem alterar o registro criado nem registros anteriores. Os timestamps e o ID continuam sendo gerados pelo sistema.
 
 ## Atualização parcial
 
-O PATCH usa um validator específico, mantendo os padrões do cadastro inalterados. Os cinco campos de negócio seguem os mesmos tipos estritos e limites; somente os enviados são atualizados. Nenhum padrão do cadastro é aplicado aos campos omitidos.
+O PATCH usa um validator específico, mantendo os padrões do cadastro inalterados. Os seis campos de negócio seguem os mesmos tipos estritos e limites; somente os enviados são atualizados. Nenhum padrão do cadastro é aplicado aos campos omitidos.
 
 ```json
 {
@@ -49,15 +51,21 @@ O PATCH usa um validator específico, mantendo os padrões do cadastro inalterad
 }
 ```
 
-Esse exemplo remove a descrição, altera o preço e desativa o serviço, preservando nome e duração. `isActive: true` reativa o mesmo registro. Descrições vazias ou contendo apenas espaços também viram `null`.
+Esse exemplo remove a descrição, altera o preço e desativa o serviço, preservando nome e duração. `isActive: true` reativa o mesmo registro. Descrições vazias ou contendo apenas espaços também viram `null`. `icon: null` volta ao ícone sugerido pelo nome.
+
+A coluna `icon` é criada por `1796169600000_add_icon_to_services`. Antes dessa migration, as requisições sem `icon` continuam funcionando, mas salvar um ícone falha.
 
 `name`, `priceCents`, `durationMinutes` e `isActive` não aceitam `null`; o validator verifica isso explicitamente porque campos opcionais no Vine instalado também ignoram `null`. PATCH vazio ou contendo apenas campos não editáveis recebe 422 JSON. Um campo válido acompanhado de outro inválido não causa atualização parcial dos dados.
 
 Campos extras são ignorados quando há campos editáveis válidos, mas nunca são atribuídos ao model. `id` e `createdAt` são preservados; `updatedAt` é administrado pelo Lucid ao salvar alterações. A resposta é relida do banco e usa o mesmo transformer do cadastro. O PATCH não cria nem exclui serviços. Seus retornos 200, 404 e 422 usam `Cache-Control: no-store`; autenticação e CSRF continuam nos middlewares existentes.
 
+## Exclusão
+
+O DELETE obtém a mesma trava de escrita da criação de reservas antes de verificar o histórico; nenhuma reserva pode surgir entre a verificação e a exclusão. A chave estrangeira RESTRICT continua como segunda camada. Um serviço com reservas recebe 409 sem alteração e pode ser desativado por PATCH. Retornos 204, 404 e 409 usam `Cache-Control: no-store`.
+
 ## Respostas
 
-O `ServiceTransformer` permite somente `id`, `name`, `description`, `priceCents`, `durationMinutes`, `isActive`, `createdAt` e `updatedAt`. A serialização reutiliza o provider existente, com envelope `data`. Datas são ISO 8601, preço/duração são números e status é booleano. Nenhum dado de cliente ou usuário é incluído.
+O `ServiceTransformer` permite somente `id`, `name`, `description`, `icon`, `priceCents`, `durationMinutes`, `isActive`, `createdAt` e `updatedAt`. A serialização reutiliza o provider existente, com envelope `data`. Datas são ISO 8601, preço/duração são números e status é booleano. Nenhum dado de cliente ou usuário é incluído.
 
 O registro criado é relido antes da resposta, para refletir os valores persistidos, consumo booleano e precisão dos timestamps no SQLite. As respostas bem-sucedidas usam `Cache-Control: no-store`.
 

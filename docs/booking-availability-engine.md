@@ -10,7 +10,7 @@ Esta etapa implementa somente cálculo e leitura de regras persistidas. Não cri
 - `booking_availability_service.ts`: `BookingAvailabilityService`, que consulta os models existentes numa transação e entrega as regras ao motor. Aceita uma transação externa para reutilização futura.
 - Reutiliza `isLocalCalendarDate` e o ordinal gregoriano existentes para validar datas reais e identificar o dia ISO da semana, sem depender da existência da meia-noite naquele fuso.
 
-Uma agenda para um barbeiro. `America/Sao_Paulo` e 60 minutos são regras fixas aprovadas, não horários de funcionamento inventados. Abertura, fechamento, pausas e bloqueios são lidos do banco; não há fallback para um expediente padrão. Nenhum cálculo é armazenado ou mantido em cache global mutável.
+Uma agenda para um barbeiro. `America/Sao_Paulo` e blocos de 30 minutos são regras fixas aprovadas, não horários de funcionamento inventados. Abertura, fechamento, pausas e bloqueios são lidos do banco; não há fallback para um expediente padrão. Nenhum cálculo é armazenado ou mantido em cache global mutável.
 
 ## Entrada
 
@@ -35,15 +35,15 @@ A data deve ser uma string canônica YYYY-MM-DD com dia real, ano 0001–9999 e 
 
 `now` deve ser um DateTime válido e representa um instante, qualquer que seja seu offset. Ausência de now usa a função clock do construtor, cujo padrão captura `DateTime.utc()` uma vez por cálculo. Testes podem injetar essa função ou fornecer now. A função pura exige now explicitamente e não consulta o relógio.
 
-Data inválida ou referência inválida produz `InvalidAvailabilityInputError`, antes de qualquer consulta. Não há serviceId, duração arbitrária, janela mínima de antecedência nem horizonte máximo de reserva. O catálogo não é consultado; a duração/ativação de um serviço não altera o resultado da agenda nesta etapa.
+Data inválida ou referência inválida produz `InvalidAvailabilityInputError`, antes de qualquer consulta. `serviceMinutes` é o total dos serviços (30 quando omitido) e é arredondado para cima em blocos de 30 minutos. Não há janela mínima de antecedência nem horizonte máximo de reserva. O motor não consulta o catálogo: quem chama informa esse total.
 
 ## Regras de cálculo
 
 1. Validar data e referência e obter weekday ISO 1–7.
 2. Carregar apenas o dia semanal correspondente. Dia ausente, inativo ou sem horários retorna slots vazio; configuração de abertura malformada também falha de forma fechada.
-3. Gerar candidatos em horas cheias de abertura até fechamento, incluindo somente intervalos completos de 60 minutos. O fechamento é limite final, não início oferecido.
+3. Gerar candidatos de 30 em 30 minutos a partir da abertura (09:10, 09:40...) até o fechamento, incluindo somente aqueles em que o tempo ocupado cabe inteiro. O fechamento é limite final, não início oferecido.
 4. Remover qualquer candidato que intersecte uma pausa ativa: `início < fimDaPausa && fim > inícioDaPausa`. Tocar a fronteira sem interseção não bloqueia. Nunca retornar a parte restante de um bloco.
-5. Remover inícios bloqueados semanalmente ou naquela data e descartar todos se a data inteira estiver bloqueada.
+5. Remover candidatos que intersectem um bloqueio manual de uma hora, semanal ou daquela data, e descartar todos se a data inteira estiver bloqueada.
 6. Resolver as fronteiras locais pelo fuso IANA e excluir blocos inseguros segundo a política abaixo.
 7. Exigir instante inicial estritamente maior que now; ordenar por instante UTC crescente.
 
@@ -58,7 +58,8 @@ type AvailabilityResult = {
   localDate: string
   weekday: number // ISO 1–7
   timezone: 'America/Sao_Paulo'
-  slotDurationMinutes: 60
+  slotDurationMinutes: 30
+  durationMinutes: number // tempo ocupado, em blocos de 30
   slots: AvailabilitySlot[]
 }
 
@@ -84,7 +85,8 @@ Exemplo ilustrativo para uma configuração persistida de 09:00–18:00, pausa 1
   "localDate": "2026-12-25",
   "weekday": 5,
   "timezone": "America/Sao_Paulo",
-  "slotDurationMinutes": 60,
+  "slotDurationMinutes": 30,
+  "durationMinutes": 60,
   "slots": [
     {
       "localDate": "2026-12-25",
@@ -113,7 +115,7 @@ Cada fronteira é construída explicitamente a partir de ano, mês, dia e hora e
 
 - Se o início **ou** o fim não existir ou admitir mais de um instante, descartar o candidato inteiro.
 - Não escolher silenciosamente a primeira/segunda ocorrência de uma hora repetida.
-- Exigir exatamente 3.600.000 ms entre início e fim; nenhuma disponibilidade parcial ou bloco com duração física diferente de 60 minutos.
+- Exigir que o tempo físico entre início e fim seja exatamente durationMinutes; nenhuma disponibilidade parcial.
 
 Isso pode excluir também um bloco adjacente a uma fronteira ambígua/inexistente, mesmo quando uma interpretação seria possível. É uma escolha intencional de segurança para o MVP, não uma tentativa de oferecer todas as alternativas de transição.
 

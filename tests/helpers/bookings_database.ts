@@ -19,6 +19,11 @@ const existingMigrations = [
   '1795737600000_create_calendar_exception_tables',
 ]
 const bookingsMigration = '1795824000000_create_bookings_table'
+const laterMigrations = [
+  '1795996800000_allow_ten_minute_opening_hours',
+  '1796083200000_add_completed_at_utc_to_bookings',
+  '1796256000000_allow_multiple_services_per_booking',
+]
 
 export async function createBookingsDatabase(connectionName = 'bookings_test') {
   const directory = mkdtempSync(join(tmpdir(), 'lourenco-bookings-'))
@@ -146,6 +151,11 @@ export async function createBookingsDatabase(connectionName = 'bookings_test') {
     client,
     cleanup,
     up: () => migrate('up', 1),
+    /** The bookings table with every later change, as booking creation needs it. */
+    async latest() {
+      laterMigrations.forEach(exposeMigration)
+      await migrate('up', 1 + laterMigrations.length)
+    },
     down: () => migrate('down', 1),
     async existingState() {
       const tables = [
