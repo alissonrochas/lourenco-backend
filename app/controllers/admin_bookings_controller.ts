@@ -8,6 +8,13 @@ import AdminBookingService, {
   AdminBookingForbiddenError,
   AdminBookingNotFoundError,
 } from '#services/admin_booking_service'
+import BookingCreationService, {
+  BookingCustomerNotFoundError,
+  BookingServiceUnavailableError,
+  BookingSlotUnavailableError,
+} from '#services/booking_creation_service'
+import { BookingHorizonError, horizonResponse } from '#services/public_booking_policy'
+import { createAdminBookingValidator } from '#validators/booking'
 import AdminBookingTransformer from '#transformers/admin_booking_transformer'
 import {
   adminBookingsQueryValidator,
@@ -17,7 +24,10 @@ import {
 
 @inject()
 export default class AdminBookingsController {
-  constructor(private service: AdminBookingService) {}
+  constructor(
+    private service: AdminBookingService,
+    private creation: BookingCreationService
+  ) {}
 
   private failure(ctx: HttpContext, error: unknown) {
     if (error instanceof errors.E_VALIDATION_ERROR)
@@ -66,6 +76,40 @@ export default class AdminBookingsController {
       const payload = await ctx.serialize(AdminBookingTransformer.transform(result.bookings))
       return ctx.response.ok({ ...payload, meta: result.meta })
     } catch (error) {
+      return this.failure(ctx, error)
+    }
+  }
+
+  async store(ctx: HttpContext) {
+    ctx.response.header('Cache-Control', 'no-store')
+    try {
+      const input = await ctx.request.validateUsing(createAdminBookingValidator, {
+        data: ctx.request.body(),
+      })
+      const booking = await this.creation.createForCustomer(input, ctx.auth.use('web').user!.id)
+      ctx.response.status(201)
+      return await ctx.serialize(AdminBookingTransformer.transform(booking))
+    } catch (error) {
+      if (error instanceof BookingHorizonError)
+        return ctx.response.unprocessableEntity(horizonResponse(error))
+      if (
+        error instanceof errors.E_VALIDATION_ERROR ||
+        error instanceof BookingServiceUnavailableError
+      )
+        return ctx.response.unprocessableEntity({
+          message: 'Dados inválidos ou serviço indisponível.',
+        })
+      if (error instanceof BookingCustomerNotFoundError)
+        return ctx.response.notFound({ message: 'Cliente não encontrado.' })
+      const code = (error as { code?: string })?.code
+      if (
+        error instanceof BookingSlotUnavailableError ||
+        code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        code === 'SQLITE_CONSTRAINT_TRIGGER'
+      )
+        return ctx.response.conflict({
+          message: 'Este horário não está mais disponível. Escolha outro.',
+        })
       return this.failure(ctx, error)
     }
   }

@@ -45,6 +45,14 @@ router
       () => import('#controllers/admin_bookings_controller'),
       'index',
     ])
+    router.post('/api/admin/bookings', [
+      () => import('#controllers/admin_bookings_controller'),
+      'store',
+    ])
+    router.post('/api/admin/customers', [
+      () => import('#controllers/admin_customers_controller'),
+      'store',
+    ])
     router.post('/api/admin/bookings/:id/cancel', [
       () => import('#controllers/admin_bookings_controller'),
       'cancel',

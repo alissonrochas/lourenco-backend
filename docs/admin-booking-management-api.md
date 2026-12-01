@@ -3,6 +3,8 @@
 Disponíveis somente com sessão e papel administrativo atual, pelo `adminAuth` existente:
 
 - `GET /api/admin/bookings?from=YYYY-MM-DD&to=YYYY-MM-DD`
+- `POST /api/admin/bookings`
+- `POST /api/admin/customers`
 - `POST /api/admin/bookings/:id/cancel`
 - `POST /api/admin/bookings/:id/complete`
 - `POST /api/admin/bookings/:id/reopen`
@@ -96,6 +98,20 @@ ID, cliente, serviço, início/fim, data/minuto local, snapshots e createdAt sã
 - **reopen:** desfaz a conclusão e volta a reserva para pendente. Sem conclusão, não altera nada; em reserva cancelada, recebe 409.
 
 O status continua confirmed: a reserva concluída segue ocupando o horário no índice único, nos triggers de sobreposição e nas proteções do calendário. O CHECK `bookings_completion_valid` impede conclusão em reserva cancelada ou com data inválida. Pendente é toda reserva confirmed com `completedAtUtc` nulo. Reverter a migration apaga as datas de conclusão.
+
+## Novo cliente e novo agendamento pelo painel
+
+As duas escritas exigem sessão administrativa e CSRF e respondem com `Cache-Control: no-store`.
+
+`POST /api/admin/customers` recebe `name` e `phone`, com as regras do cadastro público, e responde 201 com `{ "data": { "id", "name", "phone" } }`. O telefone é salvo só com dígitos. Diferente do cadastro público, um telefone já cadastrado recebe 409 com o nome do cliente existente, que não é alterado. Dados inválidos recebem 422.
+
+`POST /api/admin/bookings` recebe somente `customerId`, `serviceId`, `localDate` e `startsAtMinute` e responde 201 com a mesma estrutura de um item da consulta. O cliente não é alterado. Datas e horários livres seguem as regras do site, com a mesma trava e os mesmos snapshots da reserva pública, e o papel do administrador é conferido de novo na transação. O limite de reservas futuras por telefone não se aplica, porque o site orienta quem o atinge a procurar a barbearia.
+
+| HTTP | Situação da nova reserva |
+| --- | --- |
+| 404 | Cliente inexistente |
+| 409 | Horário indisponível |
+| 422 | Dados inválidos, serviço inexistente ou inativo, ou data fora do período (`BOOKING_DATE_OUT_OF_RANGE`, com `policy`) |
 
 ## Transação e concorrência
 

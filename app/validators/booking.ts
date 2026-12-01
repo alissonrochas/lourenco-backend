@@ -15,27 +15,27 @@ const phone = vine.createRule((value, _options, field) => {
   if (typeof value !== 'string' || !isValidPhone(value))
     field.report('Telefone inválido.', 'phone', field)
 })
-const shape = vine.createRule((value, _options, field) => {
-  const allowed = ['serviceId', 'localDate', 'startsAtMinute', 'name', 'phone']
+const shape = vine.createRule((value, allowed: string[], field) => {
   if (Object.keys(value as object).some((key) => !allowed.includes(key)))
     field.report('Campos não permitidos.', 'bookingShape', field)
+})
+
+const id = () => vine.number({ strict: true }).withoutDecimals().min(1).max(Number.MAX_SAFE_INTEGER)
+const choice = () => ({
+  serviceId: id(),
+  localDate: vine.string().use(realDate()),
+  startsAtMinute: vine
+    .number({ strict: true })
+    .withoutDecimals()
+    .min(0)
+    .max(1380)
+    .use(scheduleStep()),
 })
 
 export const createBookingValidator = vine.create(
   vine
     .object({
-      serviceId: vine
-        .number({ strict: true })
-        .withoutDecimals()
-        .min(1)
-        .max(Number.MAX_SAFE_INTEGER),
-      localDate: vine.string().use(realDate()),
-      startsAtMinute: vine
-        .number({ strict: true })
-        .withoutDecimals()
-        .min(0)
-        .max(1380)
-        .use(scheduleStep()),
+      ...choice(),
       name: vine.string().trim().minLength(2).maxLength(120),
       phone: vine
         .string()
@@ -45,6 +45,14 @@ export const createBookingValidator = vine.create(
         .regex(/^[0-9()+\-\s]+$/)
         .use(phone()),
     })
-    .use(shape())
+    .use(shape(['serviceId', 'localDate', 'startsAtMinute', 'name', 'phone']))
 )
 export type CreateBookingInput = Infer<typeof createBookingValidator>
+
+/** The panel books for a customer that is already registered. */
+export const createAdminBookingValidator = vine.create(
+  vine
+    .object({ ...choice(), customerId: id() })
+    .use(shape(['serviceId', 'localDate', 'startsAtMinute', 'customerId']))
+)
+export type CreateAdminBookingInput = Infer<typeof createAdminBookingValidator>
