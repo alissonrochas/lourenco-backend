@@ -90,6 +90,10 @@ router
       () => import('#controllers/admin_services_controller'),
       'update',
     ])
+    router.delete('/api/admin/services/:id', [
+      () => import('#controllers/admin_services_controller'),
+      'destroy',
+    ])
     router.post('/api/admin/services', [
       () => import('#controllers/admin_services_controller'),
       'store',

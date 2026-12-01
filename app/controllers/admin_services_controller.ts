@@ -1,3 +1,4 @@
+import db from '@adonisjs/lucid/services/db'
 import Service from '#models/service'
 import ServiceTransformer from '#transformers/service_transformer'
 import { createServiceValidator, updateServiceValidator } from '#validators/service'
@@ -43,6 +44,7 @@ export default class AdminServicesController {
     const service = await Service.create({
       name: payload.name,
       description: payload.description ?? null,
+      ...(payload.icon && { icon: payload.icon }),
       priceCents: payload.priceCents,
       durationMinutes: payload.durationMinutes,
       isActive: payload.isActive ?? true,
@@ -80,6 +82,7 @@ export default class AdminServicesController {
     // Only validated business fields can reach Lucid. Omitted fields stay untouched.
     if (Object.hasOwn(payload, 'name')) service.name = payload.name!
     if (Object.hasOwn(payload, 'description')) service.description = payload.description ?? null
+    if (Object.hasOwn(payload, 'icon')) service.icon = payload.icon ?? null
     if (Object.hasOwn(payload, 'priceCents')) service.priceCents = payload.priceCents!
     if (Object.hasOwn(payload, 'durationMinutes'))
       service.durationMinutes = payload.durationMinutes!
@@ -87,5 +90,33 @@ export default class AdminServicesController {
     await service.save()
     await service.refresh()
     return ctx.serialize(ServiceTransformer.transform(service))
+  }
+
+  /** Only a service that was never booked can be deleted; any other can be made inactive. */
+  async destroy(ctx: HttpContext) {
+    ctx.response.header('Cache-Control', 'no-store')
+    const id = Number(ctx.params.id)
+    if (!/^[1-9]\d*$/.test(ctx.params.id) || !Number.isSafeInteger(id)) {
+      return ctx.response.notFound({ message: 'Serviço não encontrado.' })
+    }
+    const result = await db.transaction(async (client) => {
+      // Same SQLite writer serialization as booking creation: none can appear after the check.
+      await client.from('booking_settings').where('id', 1).update({ id: 1 })
+      const service = await Service.find(id, { client })
+      if (!service) return 'missing'
+      if (await client.from('bookings').where('service_id', id).select('id').first()) return 'used'
+      await service.delete()
+      return 'deleted'
+    })
+    if (result === 'missing') {
+      return ctx.response.notFound({ message: 'Serviço não encontrado.' })
+    }
+    if (result === 'used') {
+      return ctx.response.conflict({
+        message:
+          'Este serviço tem reservas no histórico e não pode ser excluído. Para tirá-lo do site, edite o serviço e escolha Inativo.',
+      })
+    }
+    return ctx.response.noContent()
   }
 }

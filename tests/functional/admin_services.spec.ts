@@ -11,6 +11,7 @@ const serviceFields = [
   'id',
   'name',
   'description',
+  'icon',
   'priceCents',
   'durationMinutes',
   'isActive',
