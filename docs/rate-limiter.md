@@ -10,7 +10,7 @@ Esta correção trata exclusivamente o crescimento de memória e a ordem de veri
 | Login por contato | 5 por IP/e-mail / 15 minutos | login-email + IP + e-mail normalizado |
 | Reservas | 10 por IP / minuto | booking-ip + IP |
 | Cadastro de clientes | 20 por IP / minuto | customer-ip + IP |
-| Busca do nome pelo telefone | 20 por IP / 10 minutos | customer-lookup-ip + IP |
+| Consulta legada de telefone (resposta sempre anônima) | 20 por IP / 10 minutos | customer-lookup-ip + IP |
 | Disponibilidade | 60 por IP / minuto | availability-ip + IP |
 
 Os dois endpoints de login compartilham os mesmos orçamentos, como antes. A origem do IP continua sendo `ctx.request.ip()` conforme TRUST_PROXY; não foi criada leitura manual de X-Forwarded-For.
@@ -100,3 +100,6 @@ E2E_BROWSER_CHANNEL=chrome npm run test:e2e
 - R04 (política contra ocupação abusiva), implantação, backup, logs e os demais achados da auditoria não foram corrigidos nesta subetapa. A revisão técnica deve aprovar R03 antes do merge; não se declara a aplicação pronta para produção.
 
 Os resultados acima são relatados pelo Codex a partir de execuções locais em ambientes isolados. A PR não possui workflows/checks do GitHub que forneçam verificação independente automática; a revisão técnica continua necessária.
+
+
+A rota legada `POST /api/customers/lookup` não consulta mais a tabela de clientes e retorna sempre `{ "data": { "name": null } }` para telefones válidos, inclusive cadastrados. O orçamento de 20/IP/10 minutos, CSRF e `no-store` permanecem para compatibilidade; não são usados como justificativa para divulgar nomes. O frontend atual não chama essa rota. Não há verificação de posse do telefone nem integração externa nesta etapa.

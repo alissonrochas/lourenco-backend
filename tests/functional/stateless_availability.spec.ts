@@ -136,6 +136,14 @@ test.group('stateless availability with instrumented SQLite session store', (gro
     })
     await new BookingCreationService(db, () => DateTime.fromISO('2026-12-01T00:00:00Z')).create({
       serviceIds: [service.id],
+      reviewedServices: [
+        {
+          id: service.id,
+          name: service.name,
+          priceCents: service.priceCents,
+          durationMinutes: service.durationMinutes,
+        },
+      ],
       localDate: '2026-12-25',
       startsAtMinute: 540,
       name: 'Privado',

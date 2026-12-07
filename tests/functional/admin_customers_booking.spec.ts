@@ -116,6 +116,14 @@ test.group('administrative customers and their bookings', (group) => {
     for (const startsAtMinute of [540, 600, 660]) await book({ startsAtMinute }, 201)
     const website = {
       serviceIds: [service.id],
+      reviewedServices: [
+        {
+          id: service.id,
+          name: service.name,
+          priceCents: service.priceCents,
+          durationMinutes: service.durationMinutes,
+        },
+      ],
       localDate,
       startsAtMinute: 720,
       name: customer.name,

@@ -230,6 +230,14 @@ test.group('CSRF bootstrap with official database store in isolated SQLite', (gr
       '/api/bookings',
       {
         serviceIds: [service.id],
+        reviewedServices: [
+          {
+            id: service.id,
+            name: service.name,
+            priceCents: service.priceCents,
+            durationMinutes: service.durationMinutes,
+          },
+        ],
         localDate: date.toISODate(),
         startsAtMinute: 540,
         name: 'Cliente sintético R07',

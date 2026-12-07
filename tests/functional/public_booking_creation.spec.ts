@@ -24,6 +24,14 @@ let originalClock: () => number
 let service: Service
 const input = () => ({
   serviceIds: [service.id],
+  reviewedServices: [
+    {
+      id: service.id,
+      name: service.name,
+      priceCents: service.priceCents,
+      durationMinutes: service.durationMinutes,
+    },
+  ],
   localDate: date,
   startsAtMinute: 540,
   name: 'Cliente Exemplo',
@@ -208,11 +216,11 @@ test.group('public booking creation', (group) => {
     assert.ok(await Customer.find(duplicate.id))
   })
 
-  test('inactive and missing services reject atomically with the same generic response', async () => {
+  test('inactive and missing services reject atomically with the same controlled offer error', async () => {
     service.isActive = false
     await service.save()
-    const inactive = await submit(input(), 422)
-    const missing = await submit({ ...input(), serviceIds: [9999999] }, 422)
+    const inactive = await submit(input(), 409)
+    const missing = await submit({ ...input(), serviceIds: [9999999] }, 409)
     assert.deepEqual(inactive, missing)
     assert.equal(await count('customers'), 0)
     assert.equal(await count('bookings'), 0)
@@ -395,7 +403,13 @@ test.group('public booking creation', (group) => {
     // 95 minutes take four slots.
     assert.equal(body.data.durationMinutes, 120)
     assert.ok(body.data.slots.every((slot) => slot.endsAtMinute - slot.startsAtMinute === 120))
-    const booked = await submit({ ...input(), serviceIds })
+    const reviewedServices = [beard, service].map(({ id, name, priceCents, durationMinutes }) => ({
+      id,
+      name,
+      priceCents,
+      durationMinutes,
+    }))
+    const booked = await submit({ ...input(), serviceIds, reviewedServices })
     assert.equal(booked.data.serviceName, `Barba + ${service.name}`)
     assert.equal(booked.data.priceCents, 3000 + service.priceCents)
     assert.equal(booked.data.durationMinutes, 120)
@@ -416,7 +430,7 @@ test.group('public booking creation', (group) => {
     )
     // One unavailable service refuses the whole booking.
     await beard.merge({ isActive: false }).save()
-    await submit({ ...input(), startsAtMinute: 900, serviceIds }, 422)
+    await submit({ ...input(), startsAtMinute: 900, serviceIds, reviewedServices }, 409)
     const refused = await fetch(`${baseUrl}/api/availability?date=${date}&serviceIds=${serviceIds}`)
     assert.equal(refused.status, 422)
     const reason = (await refused.json()) as { code: string }
@@ -448,8 +462,35 @@ test.group('public booking creation', (group) => {
     assert.deepEqual(await starts(quick.id), [540, 630])
     assert.deepEqual(await starts(service.id), [])
     await submit({ ...input(), startsAtMinute: 540 }, 409)
-    await submit({ ...input(), serviceIds: [quick.id], startsAtMinute: 600 }, 409)
-    const last = await submit({ ...input(), serviceIds: [quick.id], startsAtMinute: 630 })
+    await submit(
+      {
+        ...input(),
+        serviceIds: [quick.id],
+        reviewedServices: [
+          {
+            id: quick.id,
+            name: quick.name,
+            priceCents: quick.priceCents,
+            durationMinutes: quick.durationMinutes,
+          },
+        ],
+        startsAtMinute: 600,
+      },
+      409
+    )
+    const last = await submit({
+      ...input(),
+      serviceIds: [quick.id],
+      reviewedServices: [
+        {
+          id: quick.id,
+          name: quick.name,
+          priceCents: quick.priceCents,
+          durationMinutes: quick.durationMinutes,
+        },
+      ],
+      startsAtMinute: 630,
+    })
     assert.equal(last.data.durationMinutes, 30)
     assert.equal(last.data.endsAtLocal, `${date}T11:00:00.000-03:00`)
   })
@@ -729,5 +770,65 @@ test.group('public booking creation', (group) => {
     assert.equal(booking.status, 'confirmed')
     assert.equal(booking.startsAtMinute, 540)
     assert.equal(await count('bookings'), 1)
+  })
+
+  for (const [field, value] of [
+    ['priceCents', 5000],
+    ['name', 'Novo nome'],
+    ['durationMinutes', 65],
+    ['durationMinutes', 50],
+    ['isActive', false],
+  ] as const) {
+    test(`changed offer ${field}=${String(value)} rejects without writing or leaking contacts and accepts a new review when active`, async () => {
+      const reviewed = input()
+      await Service.query()
+        .where('id', service.id)
+        .update({ [field]: value })
+      const refused = await submit(reviewed, 409)
+      assert.deepEqual(refused, {
+        code: 'BOOKING_OFFER_CHANGED',
+        message:
+          'Os serviços ou valores foram alterados. Atualize a seleção e revise antes de confirmar novamente.',
+      })
+      assert.equal(await count('bookings'), 0)
+      assert.equal(await count('booking_services'), 0)
+      assert.equal(await count('customers'), 0)
+      assert.equal(JSON.stringify(refused).includes(reviewed.phone), false)
+      assert.equal(JSON.stringify(refused).includes(reviewed.name), false)
+      if (field !== 'isActive') {
+        await service.refresh()
+        const confirmed = await submit(input())
+        assert.equal(confirmed.data.priceCents, service.priceCents)
+        assert.equal(confirmed.data.serviceName, service.name)
+      }
+    })
+  }
+  test('a removed service returns the same offer error without a partial customer', async () => {
+    const reviewed = input()
+    await service.delete()
+    const result = await submit(reviewed, 409)
+    assert.equal((result as unknown as { code: string }).code, 'BOOKING_OFFER_CHANGED')
+    assert.equal(await count('customers'), 0)
+    assert.equal(await count('bookings'), 0)
+  })
+  test('reviewed composition and values are mandatory, strict and never assigned to booking fields', async () => {
+    const reviewed = input().reviewedServices
+    for (const patch of [
+      { reviewedServices: undefined },
+      { reviewedServices: [] },
+      { reviewedServices: [{ ...reviewed[0], priceCents: '4500' }] },
+      { reviewedServices: [{ ...reviewed[0], durationMinutes: null }] },
+      { reviewedServices: [{ ...reviewed[0], internal: 'secret' }] },
+    ])
+      await submit({ ...input(), ...patch }, 422)
+    for (const reviewedServices of [
+      [{ ...reviewed[0], id: service.id + 1 }],
+      [reviewed[0], reviewed[0]],
+      [{ ...reviewed[0], priceCents: 0 }],
+    ])
+      await submit({ ...input(), reviewedServices }, 409)
+    assert.equal(await count('bookings'), 0)
+    assert.equal(await count('customers'), 0)
+    await submit()
   })
 })

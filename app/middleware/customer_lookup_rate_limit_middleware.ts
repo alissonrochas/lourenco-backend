@@ -2,7 +2,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { checkRateLimit } from '#services/rate_limiter'
 
-/** Stricter than the other public routes: each answer may reveal a customer's name. */
+/** Keep the legacy lookup budget; responses never disclose customer data. */
 export default class CustomerLookupRateLimitMiddleware {
   async handle(ctx: HttpContext, next: NextFn) {
     ctx.response.header('Cache-Control', 'no-store')

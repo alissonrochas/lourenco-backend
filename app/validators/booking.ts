@@ -37,6 +37,23 @@ export const createBookingValidator = vine.create(
   vine
     .object({
       ...choice(),
+      reviewedServices: vine
+        .array(
+          vine
+            .object({
+              id: id(),
+              name: vine.string().minLength(2).maxLength(120),
+              priceCents: vine
+                .number({ strict: true })
+                .withoutDecimals()
+                .min(0)
+                .max(Number.MAX_SAFE_INTEGER),
+              durationMinutes: vine.number({ strict: true }).withoutDecimals().min(5).max(480),
+            })
+            .use(shape(['id', 'name', 'priceCents', 'durationMinutes']))
+        )
+        .minLength(1)
+        .maxLength(MAX_BOOKING_SERVICES),
       name: vine.string().trim().minLength(2).maxLength(120),
       phone: vine
         .string()
@@ -46,7 +63,7 @@ export const createBookingValidator = vine.create(
         .regex(/^[0-9()+\-\s]+$/)
         .use(phone()),
     })
-    .use(shape(['serviceIds', 'localDate', 'startsAtMinute', 'name', 'phone']))
+    .use(shape(['serviceIds', 'reviewedServices', 'localDate', 'startsAtMinute', 'name', 'phone']))
 )
 export type CreateBookingInput = Infer<typeof createBookingValidator>
 

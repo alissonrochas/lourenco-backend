@@ -109,7 +109,7 @@ test.group('customer registration and admin authorization', (group) => {
     assert.equal(await User.query().where('email', 'Lucas Silva').first(), null)
   })
 
-  test('it returns only the name for a whole registered phone', async () => {
+  test('it never discloses names or existence for registered, legacy or unknown phones', async () => {
     await Customer.create({
       name: 'Lucas Silva',
       phone: '11999991234',
@@ -118,17 +118,12 @@ test.group('customer registration and admin authorization', (group) => {
     await Customer.create({ name: 'Cadastro Antigo', phone: '11988887777' })
     const before = await Customer.query().orderBy('id')
     let cookie = ''
-    for (const [phone, name] of [
-      ['(11) 99999-1234', 'Lucas Silva'],
-      ['11988887777', 'Cadastro Antigo'],
-      ['1199999123', null],
-      ['11900000000', null],
-    ]) {
+    for (const phone of ['(11) 99999-1234', '11988887777', '1199999123', '11900000000']) {
       const result = await postJson('/api/customers/lookup', { phone }, cookie)
       cookie = result.cookieHeader
       assert.equal(result.response.status, 200)
       assert.equal(result.response.headers.get('cache-control'), 'no-store')
-      assert.deepEqual(await result.response.json(), { data: { name } })
+      assert.deepEqual(await result.response.json(), { data: { name: null } })
     }
     const after = await Customer.query().orderBy('id')
     assert.deepEqual(
@@ -154,6 +149,7 @@ test.group('customer registration and admin authorization', (group) => {
       const result = await postJson(path, body, cookie)
       cookie = result.cookieHeader
       assert.equal(result.response.status, 422)
+      assert.equal(result.response.headers.get('cache-control'), 'no-store')
       assert.doesNotMatch(await result.response.text(), /Lucas/)
     }
     const response = await fetch(`${baseUrl}/api/customers/lookup`, {
@@ -162,6 +158,7 @@ test.group('customer registration and admin authorization', (group) => {
       body: JSON.stringify({ phone: '11999991234' }),
     })
     assert.equal(response.status, 403)
+    assert.equal(response.headers.get('cache-control'), 'no-store')
     assert.doesNotMatch(await response.text(), /Lucas/)
   })
 

@@ -20,6 +20,7 @@ const policy = new PublicBookingPolicy()
 const now = DateTime.fromISO('2026-12-01T12:00:00Z')
 const input = {
   serviceIds: [1],
+  reviewedServices: [{ id: 1, name: 'Corte preservado', priceCents: 4500, durationMinutes: 45 }],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Synthetic contact',
@@ -165,6 +166,7 @@ test.group('public booking quota on isolated real SQLite', () => {
       await service.create({
         ...input,
         serviceIds: [2],
+        reviewedServices: [{ id: 2, name: 'Other service', priceCents: 5000, durationMinutes: 60 }],
         startsAtMinute: 660,
         phone: '(71) 99999-9999',
       })

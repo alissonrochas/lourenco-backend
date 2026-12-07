@@ -9,6 +9,7 @@ Preparar CSRF com `GET /api/csrf`, manter cookies (`credentials: 'include'`) e e
 ```json
 {
   "serviceIds": [1],
+  "reviewedServices": [{ "id": 1, "name": "Corte", "priceCents": 4500, "durationMinutes": 45 }],
   "localDate": "2026-12-28",
   "startsAtMinute": 540,
   "name": "Cliente Exemplo",
@@ -39,7 +40,7 @@ O transformer permite somente essas propriedades. Nome/preço são os snapshots 
 
 ## Validação e contato
 
-VineJS valida exclusivamente o corpo, sem mesclar query/headers/params. Não aceita campos desconhecidos, IDs internos, preço, snapshots, status, duração ou dados de cancelamento. Números são JSON numbers inteiros, não strings, booleanos ou null.
+VineJS valida exclusivamente o corpo, sem mesclar query/headers/params. Não aceita campos desconhecidos, IDs internos, snapshots de gravação, status ou dados de cancelamento. `reviewedServices` aceita somente os quatro campos comparativos definidos abaixo; nenhum deles determina o valor cobrado. Números são JSON numbers inteiros, não strings, booleanos ou null.
 
 - serviceIds: lista de 1 a 10 inteiros positivos seguros e distintos, na ordem escolhida; todos os serviços precisam existir e estar ativos na transação de confirmação.
 - localDate: data gregoriana real e canônica YYYY-MM-DD, anos 0001–9999, incluindo bissextos. O body parser original normaliza espaços externos; depois disso a data deve ser canônica. Não usar `new Date('YYYY-MM-DD')`.
@@ -59,9 +60,9 @@ BookingCreationService abre uma única transação Lucid. A primeira instrução
 
 Sob essa trava:
 
-1. Resolve/cria o cliente pelo telefone normalizado.
-2. Consulta os serviços ativos e captura nomes, preços e durações atuais.
-3. Captura o relógio do servidor após a aquisição da trava.
+1. Captura o relógio do servidor após a aquisição da trava e valida a data.
+2. Consulta os serviços ativos e compara ID, ordem, composição, nome, preço e duração bruta com `reviewedServices`. Divergência ou serviço ausente/inativo gera `BOOKING_OFFER_CHANGED`, sem criar cliente ou reserva.
+3. Verifica a cota e resolve/cria o cliente pelo telefone normalizado.
 4. Chama BookingAvailabilityService com esse cliente transacional e instante. Calendário e reservas confirmed são consultados no mesmo snapshot.
 5. Exige que o início solicitado esteja nos slots em que o tempo total cabe.
 6. Converte os instantes ISO UTC calculados pelo motor para Unix milliseconds e cria Booking com atribuição explícita de campos, status confirmed e snapshots. O nome reúne os serviços com ` + ` e o preço é a soma; cada serviço também é gravado em `booking_services`.
@@ -127,3 +128,22 @@ Executar com ambiente de teste isolado: bootstrap recusa SQLite diferente de `:m
 Cobertura inclui confirmação, resolução/legado de cliente, snapshots, calendário/passado/bissexto, tipos/whitelist, privacidade, CSRF e sessão administrativa, limites independentes, rollback em falha real de insert, índice parcial mesmo com adapter obsoleto, duas conexões com reserva/reserva e reserva/calendário, proteção de reservas futuras/em curso, conflitos administrativos atômicos, snapshot de leitura e persistência real de sessão ausente no GET.
 
 Limites do MVP: uma agenda, sem horizonte/antecedência mínima adicionais, sem idempotência de confirmação, autenticação de cliente, notificações ou frontend. A verificação semanal percorre reservas confirmadas não encerradas e recalcula o calendário correspondente; para volumes maiores, revisar consultas/índices e agrupamento por data antes de ampliar o uso.
+
+
+## Concordância da oferta — estabilização 1.1
+
+`reviewedServices` é obrigatório no POST público: lista de 1–10 objetos `{ id, name, priceCents, durationMinutes }`, na mesma ordem e com os mesmos IDs de `serviceIds`. ID/preço/duração são inteiros JSON estritos; preço está entre 0 e MAX_SAFE_INTEGER, duração entre 5 e 480, nome entre 2 e 120 caracteres. Campos extras são recusados, inclusive nos objetos da lista. Não há preenchimento pelo servidor para requisições legadas sem concordância: elas recebem 422, sem gravação. GET de catálogo e APIs administrativas não mudam.
+
+A comparação usa valores, não timestamps ou assinatura: alterações intermediárias que retornem exatamente aos mesmos termos não invalidam a revisão. Descrição, ícone e timestamps não são termos desta concordância. Não se promete prova legal de leitura humana nem propriedade do telefone. O navegador pode enviar valores falsos, mas isso só pode produzir recusa: o preço e os snapshots são calculados dos models lidos sob o writer lock, nunca do payload.
+
+Nome/preço/duração alterados, ID/composição/ordem divergentes ou serviço removido/inativo retornam HTTP 409, JSON/no-store:
+
+```json
+{"code":"BOOKING_OFFER_CHANGED","message":"Os serviços ou valores foram alterados. Atualize a seleção e revise antes de confirmar novamente."}
+```
+
+O erro não inclui nome/telefone de cliente, SQL, estado de reservas ou dados privados de serviços inativos. Ocupação real continua 409 sem esse código; leitura de disponibilidade para serviço inativo permanece 422 `BOOKING_SERVICE_UNAVAILABLE`. O frontend diferencia esses resultados. Duração é comparada antes de arredondar em blocos: 45→50 minutos exige nova revisão mesmo quando ambos ocupam 60 minutos.
+
+Se a edição administrativa obtiver o lock primeiro, a próxima criação encontra os termos novos e recusa a revisão antiga. Se a criação obtiver o lock primeiro, a edição não pode alterar a oferta antes do commit; os snapshots mantêm os termos revisados, mesmo após edição posterior. Contenção continua produzindo o 503 controlado existente, sem retry automático.
+
+Compatibilidade: publicar backend/frontend coordenadamente, após revisão. Clientes antigos sem o novo campo deixam de confirmar e devem atualizar a página; não existe modo legado que ignore a concordância. Os consumidores internos e as fixtures/E2E foram atualizados. Nenhuma migration foi necessária.

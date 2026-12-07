@@ -12,6 +12,7 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 const now = DateTime.fromISO('2026-12-01T00:00:00Z')
 const input = {
   serviceIds: [1],
+  reviewedServices: [{ id: 1, name: 'Corte preservado', priceCents: 4500, durationMinutes: 45 }],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Cliente isolado',

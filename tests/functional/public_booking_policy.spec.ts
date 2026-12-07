@@ -17,6 +17,14 @@ let now: DateTime
 let service: Service
 const input = () => ({
   serviceIds: [service.id],
+  reviewedServices: [
+    {
+      id: service.id,
+      name: service.name,
+      priceCents: service.priceCents,
+      durationMinutes: service.durationMinutes,
+    },
+  ],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Synthetic public contact',
@@ -126,7 +134,19 @@ test.group('public booking admission HTTP contract and privacy', (group) => {
       durationMinutes: 60,
       isActive: true,
     })
-    await submit({ startsAtMinute: 600, serviceIds: [other.id], phone: '71999999999' })
+    await submit({
+      startsAtMinute: 600,
+      serviceIds: [other.id],
+      reviewedServices: [
+        {
+          id: other.id,
+          name: other.name,
+          priceCents: other.priceCents,
+          durationMinutes: other.durationMinutes,
+        },
+      ],
+      phone: '71999999999',
+    })
     const before = await rows()
     const refused = await submit({ startsAtMinute: 660 }, 422)
     assert.equal(refused.response.headers.has('retry-after'), false)

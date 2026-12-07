@@ -1,3 +1,4 @@
+import { BookingOfferChangedError } from '#services/booking_offer'
 import { internalServerError } from '#services/http_response_policy'
 import { logHttpFailure } from '#services/safe_http_logging'
 import {
@@ -31,6 +32,12 @@ export default class BookingsController {
       ctx.response.status(201)
       return await ctx.serialize(PublicBookingTransformer.transform(booking))
     } catch (error) {
+      if (error instanceof BookingOfferChangedError)
+        return ctx.response.conflict({
+          code: 'BOOKING_OFFER_CHANGED',
+          message:
+            'Os serviços ou valores foram alterados. Atualize a seleção e revise antes de confirmar novamente.',
+        })
       if (error instanceof BookingHorizonError)
         return ctx.response.unprocessableEntity(horizonResponse(error))
       if (error instanceof BookingQuotaError)

@@ -14,9 +14,11 @@ const previous = [
   '1732333200000_create_customers_table',
   '1761885935168_create_users_table',
   '1763400000000_add_role_to_users',
+  '1794952394110_create_sessions_table',
   '1795452000000_add_normalized_phone_to_customers',
   '1795564800000_create_services_table',
   '1795651200000_create_booking_schedule_tables',
+  '1795737600000_create_calendar_exception_tables',
   '1795824000000_create_bookings_table',
 ]
 const target = '1795996800000_allow_ten_minute_opening_hours'
@@ -355,4 +357,92 @@ test.group('ten-minute opening hours migration', () => {
       await cleanup()
     }
   })
+})
+
+test('all five PR22 migrations preserve a populated prior schema and reverse and reapply safely', async () => {
+  const { client, run, cleanup, expose, enforced } = await createDatabase()
+  const five = [
+    '1795910400000_add_setup_completed_at_to_users',
+    target,
+    completion,
+    '1796169600000_add_icon_to_services',
+    services,
+  ]
+  try {
+    await client.table('users').insert({
+      id: 1,
+      full_name: 'Administrador sintético',
+      email: 'migration@example.test',
+      password: 'synthetic-hash-not-a-credential',
+      role: 'admin',
+      created_at: createdAt,
+    })
+    await client.table('sessions').insert({
+      id: 'synthetic-session',
+      data: '{}',
+      user_id: '1',
+      expires_at: '2027-01-01 00:00:00',
+    })
+    await client.table('date_blocks').insert({
+      local_date: '2026-12-29',
+      is_blocked: 1,
+      reason: 'Teste',
+      created_at: createdAt,
+    })
+    await client.table('date_slot_blocks').insert({
+      local_date: '2026-12-30',
+      starts_at_minute: 540,
+      is_blocked: 1,
+      created_at: createdAt,
+    })
+    const preserved = [
+      'customers',
+      'users',
+      'sessions',
+      'services',
+      ...tables,
+      'date_blocks',
+      'date_slot_blocks',
+    ]
+    const snapshot = async () =>
+      Promise.all(preserved.map((table) => client.from(table).orderBy('id')))
+    const before = await snapshot()
+    five.forEach(expose)
+    const up = await run('up')
+    assert.ifError(up.error)
+    assert.equal(Object.keys(up.migratedFiles).length, 5)
+    const after = await snapshot()
+    for (let i = 0; i < preserved.length; i++) {
+      assert.equal(after[i].length, before[i].length)
+      for (let j = 0; j < before[i].length; j++)
+        for (const key of Object.keys(before[i][j]))
+          assert.deepEqual(after[i][j][key], before[i][j][key])
+    }
+    assert.deepEqual(await client.from('booking_services'), [
+      {
+        booking_id: 1,
+        service_id: 1,
+        position: 1,
+        service_name_snapshot: 'Corte',
+        price_cents_snapshot: 4500,
+      },
+    ])
+    assert.deepEqual(await client.rawQuery('PRAGMA foreign_key_check'), [])
+    assert.ok(await enforced())
+    for (let i = 0; i < five.length; i++) {
+      const down = await run('down')
+      assert.ifError(down.error)
+      assert.equal(Object.keys(down.migratedFiles).length, 1)
+    }
+    assert.deepEqual(await snapshot(), before)
+    assert.equal(await client.schema.hasTable('booking_services'), false)
+    assert.deepEqual(await client.rawQuery('PRAGMA foreign_key_check'), [])
+    const recovery = await run('up')
+    assert.ifError(recovery.error)
+    assert.equal(Object.keys(recovery.migratedFiles).length, 5)
+    assert.deepEqual(await snapshot(), after)
+    assert.ok(await enforced())
+  } finally {
+    await cleanup()
+  }
 })

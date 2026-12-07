@@ -514,6 +514,14 @@ test.group('administrative booking management', (group) => {
       assert.equal(JSON.stringify(available).includes(text), false)
     const replacement = await postJson('/api/bookings', {
       serviceIds: [service.id],
+      reviewedServices: [
+        {
+          id: service.id,
+          name: service.name,
+          priceCents: service.priceCents,
+          durationMinutes: service.durationMinutes,
+        },
+      ],
       localDate: date,
       startsAtMinute: 540,
       name: 'Outro cliente',

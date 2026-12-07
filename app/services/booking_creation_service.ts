@@ -2,6 +2,9 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import Booking from '#models/booking'
+import type Service from '#models/service'
+import { assertReviewedOffer, BookingOfferChangedError } from '#services/booking_offer'
+import { BookingServiceUnavailableError } from '#services/booking_services'
 import Customer from '#models/customer'
 import User from '#models/user'
 import { AdminBookingForbiddenError } from '#services/admin_booking_service'
@@ -33,6 +36,14 @@ export default class BookingCreationService {
       await client.from('booking_settings').where('id', 1).update({ id: 1 })
       const now = this.clock()
       this.policy.assertDate(input.localDate, now)
+      let services: Service[]
+      try {
+        services = await findBookableServices(input.serviceIds, client)
+      } catch (error) {
+        if (error instanceof BookingServiceUnavailableError) throw new BookingOfferChangedError()
+        throw error
+      }
+      assertReviewedOffer(input, services)
       const phone = normalizePhone(input.phone)
       // Count by identity, not just the customer selected below. Legacy NULL rows
       // remain separate records; normalize their stored phones without rewriting them.
@@ -68,7 +79,7 @@ export default class BookingCreationService {
           { name: input.name, phone, phoneNormalized: phone },
           { client }
         )
-      return this.book(client, now, customer, input)
+      return this.book(client, now, customer, input, services)
     })
   }
 
@@ -101,9 +112,10 @@ export default class BookingCreationService {
     client: TransactionClientContract,
     now: DateTime,
     customer: Customer,
-    input: Pick<CreateBookingInput, 'serviceIds' | 'localDate' | 'startsAtMinute'>
+    input: Pick<CreateBookingInput, 'serviceIds' | 'localDate' | 'startsAtMinute'>,
+    validatedServices?: Service[]
   ) {
-    const services = await findBookableServices(input.serviceIds, client)
+    const services = validatedServices ?? (await findBookableServices(input.serviceIds, client))
     // The time was captured after acquiring the lock, not before waiting for another writer.
     const result = await this.availability.calculate(input.localDate, {
       client,
