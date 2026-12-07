@@ -12,7 +12,10 @@ import { errors } from '@vinejs/vine'
 import BookingCreationService, {
   BookingSlotUnavailableError,
 } from '#services/booking_creation_service'
-import { BookingServiceUnavailableError } from '#services/booking_services'
+import {
+  BookingServiceUnavailableError,
+  BookingTotalPriceInvalidError,
+} from '#services/booking_services'
 import { createBookingValidator } from '#validators/booking'
 import PublicBookingTransformer from '#transformers/public_booking_transformer'
 
@@ -32,6 +35,11 @@ export default class BookingsController {
       ctx.response.status(201)
       return await ctx.serialize(PublicBookingTransformer.transform(booking))
     } catch (error) {
+      if (error instanceof BookingTotalPriceInvalidError)
+        return ctx.response.unprocessableEntity({
+          code: 'BOOKING_TOTAL_PRICE_INVALID',
+          message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+        })
       if (error instanceof BookingOfferChangedError)
         return ctx.response.conflict({
           code: 'BOOKING_OFFER_CHANGED',

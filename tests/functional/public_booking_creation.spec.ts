@@ -831,4 +831,67 @@ test.group('public booking creation', (group) => {
     assert.equal(await count('customers'), 0)
     await submit()
   })
+  test('aggregate price overflow returns controlled 422 without a customer or booking, and the exact boundary succeeds', async () => {
+    service.priceCents = Number.MAX_SAFE_INTEGER - 2
+    await service.save()
+    const other = await Service.create({
+      name: 'Outro serviço',
+      priceCents: 3,
+      durationMinutes: 5,
+      isActive: true,
+    })
+    const payload = () => ({
+      ...input(),
+      serviceIds: [service.id, other.id],
+      reviewedServices: [service, other].map(({ id, name, priceCents, durationMinutes }) => ({
+        id,
+        name,
+        priceCents,
+        durationMinutes,
+      })),
+    })
+    const result = await postJson(path, payload())
+    assert.equal(result.response.status, 422)
+    assert.equal(result.response.headers.get('cache-control'), 'no-store')
+    assert.deepEqual(await result.response.json(), {
+      code: 'BOOKING_TOTAL_PRICE_INVALID',
+      message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+    })
+    for (const table of ['customers', 'bookings', 'booking_services'])
+      assert.equal(await count(table), 0)
+    other.priceCents = 2
+    await other.save()
+    const confirmed = await submit(payload())
+    assert.equal(confirmed.data.priceCents, Number.MAX_SAFE_INTEGER)
+  })
+  test('an offer changed to an excessive total still requires new agreement before aggregate validation', async () => {
+    const other = await Service.create({
+      name: 'Outro serviço',
+      priceCents: 2,
+      durationMinutes: 5,
+      isActive: true,
+    })
+    const reviewedServices = [service, other].map(({ id, name, priceCents, durationMinutes }) => ({
+      id,
+      name,
+      priceCents,
+      durationMinutes,
+    }))
+    service.priceCents = Number.MAX_SAFE_INTEGER
+    await service.save()
+    const result = await postJson(path, {
+      ...input(),
+      serviceIds: [service.id, other.id],
+      reviewedServices,
+    })
+    assert.equal(result.response.status, 409)
+    const failure = await result.response.json()
+    assert.deepEqual(failure, {
+      code: 'BOOKING_OFFER_CHANGED',
+      message:
+        'Os serviços ou valores foram alterados. Atualize a seleção e revise antes de confirmar novamente.',
+    })
+    assert.equal(await count('customers'), 0)
+    assert.equal(await count('bookings'), 0)
+  })
 })

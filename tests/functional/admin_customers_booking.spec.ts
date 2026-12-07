@@ -230,4 +230,31 @@ test.group('administrative customers and their bookings', (group) => {
     assert.equal(await total('bookings'), 0)
     assert.equal(await total('customers'), 1)
   })
+  test('administrative booking rejects aggregate overflow and accepts the exact safe boundary', async () => {
+    service.priceCents = Number.MAX_SAFE_INTEGER - 2
+    await service.save()
+    const other = await Service.create({
+      name: 'Outro serviço',
+      priceCents: 3,
+      durationMinutes: 5,
+      isActive: true,
+    })
+    const before = await Customer.all()
+    const failure = await book({ serviceIds: [service.id, other.id] }, 422)
+    assert.deepEqual(failure, {
+      code: 'BOOKING_TOTAL_PRICE_INVALID',
+      message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+    })
+    assert.equal(await total('bookings'), 0)
+    assert.equal(await total('booking_services'), 0)
+    const after = await Customer.all()
+    assert.deepEqual(
+      after.map((item) => item.serialize()),
+      before.map((item) => item.serialize())
+    )
+    other.priceCents = 2
+    await other.save()
+    const confirmed = await book({ serviceIds: [service.id, other.id] }, 201)
+    assert.equal(confirmed.data.priceCents, Number.MAX_SAFE_INTEGER)
+  })
 })

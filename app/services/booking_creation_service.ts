@@ -9,7 +9,7 @@ import Customer from '#models/customer'
 import User from '#models/user'
 import { AdminBookingForbiddenError } from '#services/admin_booking_service'
 import BookingAvailabilityService from '#services/booking_availability_service'
-import { findBookableServices, totalMinutes } from '#services/booking_services'
+import { findBookableServices, totalMinutes, totalPriceCents } from '#services/booking_services'
 import PublicBookingPolicy, { BookingQuotaError } from '#services/public_booking_policy'
 import { normalizePhone } from '#services/phone'
 import type { CreateAdminBookingInput, CreateBookingInput } from '#validators/booking'
@@ -44,6 +44,7 @@ export default class BookingCreationService {
         throw error
       }
       assertReviewedOffer(input, services)
+      totalPriceCents(services)
       const phone = normalizePhone(input.phone)
       // Count by identity, not just the customer selected below. Legacy NULL rows
       // remain separate records; normalize their stored phones without rewriting them.
@@ -116,6 +117,7 @@ export default class BookingCreationService {
     validatedServices?: Service[]
   ) {
     const services = validatedServices ?? (await findBookableServices(input.serviceIds, client))
+    const priceCents = totalPriceCents(services)
     // The time was captured after acquiring the lock, not before waiting for another writer.
     const result = await this.availability.calculate(input.localDate, {
       client,
@@ -134,7 +136,7 @@ export default class BookingCreationService {
         endsAtUtc: DateTime.fromISO(slot.endsAtUtc).toMillis(),
         status: 'confirmed',
         serviceNameSnapshot: services.map((service) => service.name).join(' + '),
-        servicePriceCentsSnapshot: services.reduce((sum, service) => sum + service.priceCents, 0),
+        servicePriceCentsSnapshot: priceCents,
       },
       { client }
     )

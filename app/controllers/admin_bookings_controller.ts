@@ -12,7 +12,10 @@ import BookingCreationService, {
   BookingCustomerNotFoundError,
   BookingSlotUnavailableError,
 } from '#services/booking_creation_service'
-import { BookingServiceUnavailableError } from '#services/booking_services'
+import {
+  BookingServiceUnavailableError,
+  BookingTotalPriceInvalidError,
+} from '#services/booking_services'
 import { BookingHorizonError, horizonResponse } from '#services/public_booking_policy'
 import { createAdminBookingValidator } from '#validators/booking'
 import AdminBookingTransformer from '#transformers/admin_booking_transformer'
@@ -90,6 +93,11 @@ export default class AdminBookingsController {
       ctx.response.status(201)
       return await ctx.serialize(AdminBookingTransformer.transform(booking))
     } catch (error) {
+      if (error instanceof BookingTotalPriceInvalidError)
+        return ctx.response.unprocessableEntity({
+          code: 'BOOKING_TOTAL_PRICE_INVALID',
+          message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+        })
       if (error instanceof BookingHorizonError)
         return ctx.response.unprocessableEntity(horizonResponse(error))
       if (

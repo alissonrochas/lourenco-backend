@@ -171,3 +171,16 @@ Usar exclusivamente o SQLite isolado: bootstrap recusa banco diferente de :memor
 Cobertura: consulta de ambos os status, intervalos reais/bissextos/limites, parâmetros ambíguos, ordenação e paginação, fronteira local/UTC, três SELECTs sem N+1, snapshot consistente com escritor independente, contato administrativo e snapshots históricos, sessão/papel/CSRF, validações de ID/motivo/whitelist, primeira auditoria e repetição com outro admin, passado/início exato/em curso, falha real com rollback, duas conexões concorrentes, nova reserva após cancelamento, FKs, disponibilidade/privacidade e proteção de calendário. Todas as suítes anteriores permanecem como regressão.
 
 Limitações: apenas reservas não iniciadas podem ser canceladas; não há correção histórica, reagendamento, cancelamento público, notificações ou interface. Auditoria básica permanece na própria reserva, sem tabela nova de eventos. Contato atual do cliente não é um snapshot histórico. Grandes volumes podem exigir evolução da paginação/índices; esta etapa limita intervalo, tamanho e número de página sem alterar schema.
+
+
+## Limite do preço agregado
+
+A soma dos preços atuais dos serviços deve estar entre 0 e `Number.MAX_SAFE_INTEGER` centavos, o mesmo limite do snapshot no SQLite. Cada adição é verificada antes de ocorrer, sem arredondar um total inseguro. Essa validação é compartilhada pela criação pública e administrativa e precede qualquer gravação de cliente/reserva. O preço continua vindo do servidor.
+
+Uma soma excessiva retorna HTTP 422, JSON/no-store, sem detalhes de dados pessoais:
+
+```json
+{"code":"BOOKING_TOTAL_PRICE_INVALID","message":"O valor total dos serviços excede o limite permitido. Revise a seleção."}
+```
+
+No caminho público, uma oferta divergente continua recebendo primeiro `409 BOOKING_OFFER_CHANGED`; validar o limite não autoriza a confirmação de uma oferta antiga. Não há alteração de schema, limites individuais, CSRF ou política de reservas.

@@ -147,3 +147,16 @@ O erro não inclui nome/telefone de cliente, SQL, estado de reservas ou dados pr
 Se a edição administrativa obtiver o lock primeiro, a próxima criação encontra os termos novos e recusa a revisão antiga. Se a criação obtiver o lock primeiro, a edição não pode alterar a oferta antes do commit; os snapshots mantêm os termos revisados, mesmo após edição posterior. Contenção continua produzindo o 503 controlado existente, sem retry automático.
 
 Compatibilidade: publicar backend/frontend coordenadamente, após revisão. Clientes antigos sem o novo campo deixam de confirmar e devem atualizar a página; não existe modo legado que ignore a concordância. Os consumidores internos e as fixtures/E2E foram atualizados. Nenhuma migration foi necessária.
+
+
+## Limite do preço agregado
+
+A soma dos preços atuais dos serviços deve estar entre 0 e `Number.MAX_SAFE_INTEGER` centavos, o mesmo limite do snapshot no SQLite. Cada adição é verificada antes de ocorrer, sem arredondar um total inseguro. Essa validação é compartilhada pela criação pública e administrativa e precede qualquer gravação de cliente/reserva. O preço continua vindo do servidor.
+
+Uma soma excessiva retorna HTTP 422, JSON/no-store, sem detalhes de dados pessoais:
+
+```json
+{"code":"BOOKING_TOTAL_PRICE_INVALID","message":"O valor total dos serviços excede o limite permitido. Revise a seleção."}
+```
+
+No caminho público, uma oferta divergente continua recebendo primeiro `409 BOOKING_OFFER_CHANGED`; validar o limite não autoriza a confirmação de uma oferta antiga. Não há alteração de schema, limites individuais, CSRF ou política de reservas.
