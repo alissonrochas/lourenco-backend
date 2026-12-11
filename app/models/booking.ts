@@ -5,7 +5,11 @@ import Customer from '#models/customer'
 import Service from '#models/service'
 import User from '#models/user'
 import { isLocalCalendarDate, calendarDayNumber } from '#services/calendar_exception_rules'
-import { BOOKING_TIMEZONE } from '#services/booking_availability_engine'
+import {
+  BOOKING_SLOT_MINUTES,
+  BOOKING_TIMEZONE,
+  SCHEDULE_STEP_MINUTES,
+} from '#services/booking_availability_engine'
 
 export class InvalidBookingTimeError extends Error {
   constructor() {
@@ -17,6 +21,7 @@ export type BookingStatus = 'confirmed' | 'cancelled'
 export default class Booking extends BaseModel {
   @column({ isPrimary: true }) declare id: number
   @column() declare customerId: number
+  /** The first service chosen. booking_services keeps all of them. */
   @column() declare serviceId: number
   @column() declare startsAtUtc: number
   @column() declare endsAtUtc: number
@@ -25,6 +30,8 @@ export default class Booking extends BaseModel {
   @column() declare status: BookingStatus
   @column() declare serviceNameSnapshot: string
   @column() declare servicePriceCentsSnapshot: number
+  /** Set when the appointment was carried out; the status stays confirmed. */
+  @column() declare completedAtUtc: number | null
   @column() declare cancelledAtUtc: number | null
   @column() declare cancelledByUserId: number | null
   @column() declare cancellationReason: string | null
@@ -37,6 +44,15 @@ export default class Booking extends BaseModel {
     typeof User
   >
 
+  get durationMinutes() {
+    return (this.endsAtUtc - this.startsAtUtc) / 60000
+  }
+
+  /** Counted from the start of the local date, like startsAtMinute. */
+  get endsAtMinute() {
+    return this.startsAtMinute + this.durationMinutes
+  }
+
   @beforeSave()
   static validateLocalTime(record: Booking) {
     const fail = () => {
@@ -46,11 +62,13 @@ export default class Booking extends BaseModel {
       !isLocalCalendarDate(record.localDate) ||
       !Number.isSafeInteger(record.startsAtUtc) ||
       !Number.isSafeInteger(record.endsAtUtc) ||
-      record.endsAtUtc - record.startsAtUtc !== 3600000 ||
+      record.durationMinutes <= 0 ||
+      record.durationMinutes > 1440 ||
+      record.durationMinutes % BOOKING_SLOT_MINUTES !== 0 ||
       !Number.isInteger(record.startsAtMinute) ||
       record.startsAtMinute < 0 ||
-      record.startsAtMinute > 1380 ||
-      record.startsAtMinute % 60 !== 0
+      record.startsAtMinute > 1410 ||
+      record.startsAtMinute % SCHEDULE_STEP_MINUTES !== 0
     )
       fail()
     const start = DateTime.fromMillis(record.startsAtUtc, { zone: BOOKING_TIMEZONE })
@@ -71,12 +89,12 @@ export default class Booking extends BaseModel {
     )
       fail()
     // Match the engine's conservative policy: unique local boundaries and exactly
-    // one local wall hour AND one elapsed UTC hour, including closing at 24:00.
+    // the same local and elapsed UTC duration, including closing at 24:00.
     if (
       (calendarDayNumber(endDate!) - calendarDayNumber(record.localDate)) * 1440 +
         end.hour * 60 +
         end.minute !==
-      record.startsAtMinute + 60
+      record.endsAtMinute
     )
       fail()
   }

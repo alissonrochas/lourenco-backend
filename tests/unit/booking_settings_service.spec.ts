@@ -32,6 +32,32 @@ test.group('weekly configuration effective validation', () => {
       assert.throws(() => assertValidScheduleDay(input), InvalidBookingSettingsError)
     }
   })
+  test('opening hours use ten-minute steps, 23:59 or 24:00 and at least one appointment', () => {
+    for (const [opensAtMinute, closesAtMinute] of [
+      [550, 1080],
+      [0, 1439],
+      [550, 1440],
+      [540, 600],
+    ])
+      assertValidScheduleDay({ ...day, opensAtMinute, closesAtMinute, breaks: [], slotBlocks: [] })
+    for (const [opensAtMinute, closesAtMinute] of [
+      [555, 1080],
+      [540, 1438],
+      [1439, 1440],
+      [550, 600],
+    ])
+      assert.throws(
+        () =>
+          assertValidScheduleDay({
+            ...day,
+            opensAtMinute,
+            closesAtMinute,
+            breaks: [],
+            slotBlocks: [],
+          }),
+        InvalidBookingSettingsError
+      )
+  })
   test('active breaks cannot overlap or escape opening hours; adjacent breaks may touch', () => {
     assertValidScheduleDay({
       ...day,
@@ -44,6 +70,31 @@ test.group('weekly configuration effective validation', () => {
       assert.throws(() => assertValidScheduleDay({ ...day, breaks }), InvalidBookingSettingsError)
     }
     assertValidScheduleDay({ ...day, breaks: [{ ...pause, startsAtMinute: 0, isActive: false }] })
+  })
+  test('breaks use ten-minute steps and may last ten minutes; blocks stay on full hours', () => {
+    const at = (startsAtMinute: number, endsAtMinute: number) =>
+      assertValidScheduleDay({
+        ...day,
+        closesAtMinute: 1439,
+        breaks: [{ startsAtMinute, endsAtMinute, isActive: true }],
+        slotBlocks: [],
+      })
+    at(730, 770)
+    at(730, 740)
+    at(1420, 1439)
+    for (const [start, end] of [
+      [735, 780],
+      [730, 775],
+      [730, 730],
+      [1430, 1439],
+      [1420, 1440],
+    ])
+      assert.throws(() => at(start, end), InvalidBookingSettingsError)
+    assert.throws(
+      () =>
+        assertValidScheduleDay({ ...day, slotBlocks: [{ startsAtMinute: 610, isBlocked: true }] }),
+      InvalidBookingSettingsError
+    )
   })
   test('only blocked complete slots must fit and releasing one does not open the day', () => {
     assert.throws(

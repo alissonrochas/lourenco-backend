@@ -52,6 +52,7 @@ type Entry = {
   startsAtLocal: string
   endsAtLocal: string
   status: string
+  completedAtUtc: number | null
   cancellation: { cancelledAtUtc: number; cancelledByUserId: number; reason: string } | null
 }
 type ListResponse = {
@@ -74,6 +75,10 @@ async function cancel(
   status = 200
 ) {
   const result = await postJson(cancelPath(id), body, cookie, 'text/html')
+  return json<{ data: Entry }>(result.response, status)
+}
+async function change(id: number | string, action: 'complete' | 'reopen', status = 200) {
+  const result = await postJson(`${path}/${id}/${action}`, {}, cookie, 'text/html')
   return json<{ data: Entry }>(result.response, status)
 }
 async function stored(id: number) {
@@ -184,8 +189,9 @@ test.group('administrative booking management', (group) => {
         'startsAtLocal',
         'endsAtLocal',
         'timezone',
-        'slotDurationMinutes',
+        'durationMinutes',
         'status',
+        'completedAtUtc',
         'cancellation',
       ].sort()
     )
@@ -339,19 +345,80 @@ test.group('administrative booking management', (group) => {
     assert.deepEqual(await stored(booking.id), before)
   })
 
-  test('started, ongoing and ended confirmed bookings cannot be cancelled', async () => {
-    const booking = await create()
-    const before = await stored(booking.id)
-    for (const millis of [
-      booking.startsAtUtc,
-      booking.startsAtUtc + 1800000,
-      booking.endsAtUtc,
-      booking.endsAtUtc + 1,
-    ]) {
-      now = DateTime.fromMillis(millis)
-      await cancel(booking.id, { reason: 'Motivo' }, 409)
-      assert.deepEqual(await stored(booking.id), before)
+  test('a pending booking can still be cancelled after it starts or ends, for a no-show', async () => {
+    for (const [index, offset] of [0, 1800000, 3600000, 86400000].entries()) {
+      const booking = await create(540 + index * 60)
+      now = DateTime.fromMillis(booking.startsAtUtc + offset)
+      const body = await cancel(booking.id, { reason: 'Cliente faltou' })
+      assert.equal(body.data.cancellation!.cancelledAtUtc, now.toMillis())
     }
+  })
+
+  test('a booking is completed even before its start, only once, and can be undone', async () => {
+    const booking = await create()
+    const completedAt = booking.startsAtUtc - 24 * 60 * 60 * 1000
+    now = DateTime.fromMillis(completedAt)
+    const completed = await change(booking.id, 'complete')
+    assert.equal(completed.data.status, 'confirmed')
+    assert.equal(completed.data.completedAtUtc, completedAt)
+    const saved = await stored(booking.id)
+    now = now.plus({ minutes: 30 })
+    const repeated = await change(booking.id, 'complete')
+    assert.equal(repeated.data.completedAtUtc, completedAt)
+    await cancel(booking.id, { reason: 'Motivo' }, 409)
+    assert.deepEqual(await stored(booking.id), saved)
+    const listed = await list()
+    assert.equal(listed.data[0].completedAtUtc, completedAt)
+
+    const reopened = await change(booking.id, 'reopen')
+    assert.equal(reopened.data.completedAtUtc, null)
+    await change(booking.id, 'reopen')
+    await cancel(booking.id)
+    await change(booking.id, 'complete', 409)
+    await change(booking.id, 'reopen', 409)
+  })
+
+  test('completion requires a valid ID, current authority and CSRF', async () => {
+    const booking = await create()
+    now = DateTime.fromMillis(booking.startsAtUtc)
+    for (const action of ['complete', 'reopen'] as const) {
+      await change('01', action, 422)
+      await change(999999, action, 404)
+      const url = `${path}/${booking.id}/${action}`
+      const anonymous = await postJson(url, {})
+      assert.equal(anonymous.response.status, 401)
+      const forged = await fetch(baseUrl + url, {
+        method: 'POST',
+        headers: { Accept: 'application/json', Cookie: cookie },
+      })
+      assert.equal(forged.status, 403)
+    }
+    user.role = 'user'
+    await user.save()
+    for (const action of ['complete', 'reopen']) {
+      const revoked = await postJson(`${path}/${booking.id}/${action}`, {}, cookie)
+      assert.ok([401, 403].includes(revoked.response.status))
+    }
+    const row = await stored(booking.id)
+    assert.equal(row.completed_at_utc, null)
+  })
+
+  test('the database accepts only a valid completion on a confirmed booking, even before its start', async () => {
+    const booking = await create()
+    const save = (values: object) => db.from('bookings').where('id', booking.id).update(values)
+    for (const invalid of [0, 1.5, 'texto'])
+      await assert.rejects(() => save({ completed_at_utc: invalid }), /bookings_completion_valid/)
+    await save({ completed_at_utc: booking.startsAtUtc - 1 })
+    await assert.rejects(
+      () =>
+        save({
+          status: 'cancelled',
+          cancelled_at_utc: booking.startsAtUtc,
+          cancelled_by_user_id: user.id,
+          cancellation_reason: 'Motivo',
+        }),
+      /bookings_completion_valid/
+    )
   })
 
   test('reason must be nonblank text up to 500 characters and internal fields are rejected', async () => {
@@ -446,7 +513,15 @@ test.group('administrative booking management', (group) => {
     ])
       assert.equal(JSON.stringify(available).includes(text), false)
     const replacement = await postJson('/api/bookings', {
-      serviceId: service.id,
+      serviceIds: [service.id],
+      reviewedServices: [
+        {
+          id: service.id,
+          name: service.name,
+          priceCents: service.priceCents,
+          durationMinutes: service.durationMinutes,
+        },
+      ],
       localDate: date,
       startsAtMinute: 540,
       name: 'Outro cliente',

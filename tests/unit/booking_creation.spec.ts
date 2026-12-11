@@ -7,8 +7,8 @@ import emitter from '@adonisjs/core/services/emitter'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import BookingCreationService, {
   BookingSlotUnavailableError,
-  BookingServiceUnavailableError,
 } from '#services/booking_creation_service'
+import { BookingOfferChangedError } from '#services/booking_offer'
 import BookingAvailabilityService from '#services/booking_availability_service'
 import BookingSettingsService from '#services/booking_settings_service'
 import CalendarExceptionsService from '#services/calendar_exceptions_service'
@@ -17,7 +17,8 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 
 const now = DateTime.fromISO('2026-12-01T00:00:00Z')
 const input = {
-  serviceId: 1,
+  serviceIds: [1],
+  reviewedServices: [{ id: 1, name: 'Corte preservado', priceCents: 4500, durationMinutes: 45 }],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Novo cliente',
@@ -33,7 +34,7 @@ async function isolated(
   // independent manager; no application connection is registered or mutated.
   const temporary = await createBookingsDatabase('sqlite')
   try {
-    await temporary.up()
+    await temporary.latest()
     await run(temporary, new BookingCreationService(temporary.client, () => now))
   } finally {
     await temporary.cleanup()
@@ -90,8 +91,8 @@ test.group('atomic public booking creation in isolated SQLite', () => {
     await isolated(async (temporary, service) => {
       const before = await rows(temporary)
       await assert.rejects(
-        () => service.create({ ...input, serviceId: 99999 }),
-        BookingServiceUnavailableError
+        () => service.create({ ...input, serviceIds: [99999] }),
+        BookingOfferChangedError
       )
       assert.deepEqual(await rows(temporary), before)
       await assert.rejects(
@@ -367,5 +368,117 @@ test.group('atomic public booking creation in isolated SQLite', () => {
         await other.manager.closeAll()
       }
     })
+  })
+})
+
+test('a committed concurrent service edit invalidates the reviewed offer after the writer lock, without partial data', async () => {
+  await isolated(async (temporary, service) => {
+    const other = independent(temporary)
+    const holder = await other.connection().transaction()
+    await temporary.client.rawQuery('PRAGMA busy_timeout = 0')
+    const before = await rows(temporary)
+    try {
+      await holder.from('services').where('id', 1).update({ price_cents: 5000 })
+      await assert.rejects(
+        () => service.create(input),
+        (error: unknown) => (error as { code: string }).code.startsWith('SQLITE_BUSY')
+      )
+      await holder.commit()
+      await assert.rejects(() => service.create(input), BookingOfferChangedError)
+      assert.deepEqual(await rows(temporary), before)
+      const booking = await service.create({
+        ...input,
+        reviewedServices: [{ ...input.reviewedServices[0], priceCents: 5000 }],
+      })
+      assert.equal(booking.servicePriceCentsSnapshot, 5000)
+    } finally {
+      if (!holder.isCompleted) await holder.rollback()
+      await other.manager.closeAll()
+    }
+  })
+})
+
+test('a change in only one reviewed service rejects the entire composition and a fresh review succeeds', async () => {
+  await isolated(async (temporary, service) => {
+    await temporary.client.from('weekly_slot_blocks').delete()
+    await temporary.client.table('services').insert({
+      id: 2,
+      name: 'Barba',
+      price_cents: 2000,
+      duration_minutes: 15,
+      is_active: 1,
+      created_at: '2026-12-01',
+    })
+    const both = {
+      ...input,
+      serviceIds: [1, 2],
+      reviewedServices: [
+        ...input.reviewedServices,
+        { id: 2, name: 'Barba', priceCents: 2000, durationMinutes: 15 },
+      ],
+    }
+    const before = await rows(temporary)
+    await temporary.client.from('services').where('id', 2).update({ price_cents: 3000 })
+    await assert.rejects(() => service.create(both), BookingOfferChangedError)
+    assert.deepEqual(await rows(temporary), before)
+    const booked = await service.create({
+      ...both,
+      reviewedServices: [
+        both.reviewedServices[0],
+        { ...both.reviewedServices[1], priceCents: 3000 },
+      ],
+    })
+    assert.equal(booked.servicePriceCentsSnapshot, 7500)
+    const items = await temporary.client.from('booking_services').where('booking_id', booked.id)
+    assert.equal(items.length, 2)
+  })
+})
+
+test('when booking wins the writer lock, an administrator cannot reprice it before commit', async () => {
+  await isolated(async (temporary) => {
+    const other = independent(temporary)
+    await other.connection().rawQuery('PRAGMA busy_timeout = 0')
+    let ready!: () => void
+    let release!: () => void
+    const locked = new Promise<void>((resolve) => {
+      ready = resolve
+    })
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const source = {
+      transaction<T>(callback: (client: TransactionClientContract) => Promise<T>) {
+        return temporary.client.transaction(async (client) => {
+          const result = await callback(client)
+          ready()
+          await gate
+          return result
+        })
+      },
+    }
+    const creation = new BookingCreationService(source, () => now).create(input)
+    try {
+      await locked
+      await assert.rejects(
+        () =>
+          other.connection().from('services').where('id', 1).update({ price_cents: 5000 }).exec(),
+        (error: unknown) => (error as { code: string }).code.startsWith('SQLITE_BUSY')
+      )
+      release()
+      const booked = await creation
+      await other.connection().from('services').where('id', 1).update({ price_cents: 5000 })
+      const stored = await temporary.client.from('bookings').where('id', booked.id).first()
+      assert.equal(stored.service_price_cents_snapshot, 4500)
+      assert.equal(stored.service_name_snapshot, input.reviewedServices[0].name)
+      const item = await temporary.client
+        .from('booking_services')
+        .where('booking_id', booked.id)
+        .first()
+      assert.equal(item.price_cents_snapshot, 4500)
+    } finally {
+      release()
+      await creation.catch(() => {})
+      await other.manager.closeAll()
+    }
   })
 })

@@ -33,6 +33,7 @@ type Body = {
     weekday: number
     timezone: string
     slotDurationMinutes: number
+    durationMinutes: number
     slots: Array<Record<string, unknown>>
   }
   message?: string
@@ -81,6 +82,9 @@ async function adminCookie() {
   return result.cookie
 }
 
+const grid = (from: number, to: number) =>
+  Array.from({ length: (to - from) / 30 + 1 }, (_, index) => from + index * 30)
+
 test.group('public booking availability API', (group) => {
   group.each.setup(async () => {
     const config = db.getRawConnection('sqlite')?.config
@@ -113,15 +117,24 @@ test.group('public booking availability API', (group) => {
     assert.deepEqual(Object.keys(body), ['data'])
     assert.deepEqual(
       Object.keys(body.data).sort(),
-      ['localDate', 'weekday', 'timezone', 'slotDurationMinutes', 'slots', 'policy'].sort()
+      [
+        'localDate',
+        'weekday',
+        'timezone',
+        'slotDurationMinutes',
+        'durationMinutes',
+        'slots',
+        'policy',
+      ].sort()
     )
     assert.equal(body.data.localDate, date)
     assert.equal(body.data.weekday, 5)
     assert.equal(body.data.timezone, 'America/Sao_Paulo')
-    assert.equal(body.data.slotDurationMinutes, 60)
+    assert.equal(body.data.slotDurationMinutes, 30)
+    assert.equal(body.data.durationMinutes, 30)
     assert.deepEqual(
       body.data.slots.map((slot) => slot.startsAtMinute),
-      [540, 600, 660, 720, 780, 840, 900, 960, 1020]
+      grid(540, 1050)
     )
     assert.deepEqual(Object.keys(body.data.slots[0]).sort(), fields)
     assert.equal(body.data.slots[0].startsAtLocal, `${date}T09:00:00.000`)
@@ -162,7 +175,7 @@ test.group('public booking availability API', (group) => {
     const result = await read()
     assert.deepEqual(
       result.data.slots.map((slot) => slot.startsAtMinute),
-      [540, 660, 780, 840, 960, 1020]
+      [540, 570, 660, 690, ...grid(780, 870), ...grid(960, 1050)]
     )
   })
 
@@ -175,7 +188,7 @@ test.group('public booking availability API', (group) => {
     block.isBlocked = false
     await block.save()
     const released = await read()
-    assert.equal(released.data.slots.length, 9)
+    assert.equal(released.data.slots.length, 18)
     day.isActive = false
     await day.save()
     const closed = await read()
@@ -214,7 +227,7 @@ test.group('public booking availability API', (group) => {
     assert.equal(today.data.slots[0].startsAtMinute, 600)
     reference = DateTime.fromISO('2026-12-25T13:00:00Z')
     const exact = await read()
-    assert.equal(exact.data.slots[0].startsAtMinute, 660)
+    assert.equal(exact.data.slots[0].startsAtMinute, 630)
   })
 
   test('leap dates within the public window are accepted and distant dates receive the documented policy error', async () => {
@@ -222,7 +235,7 @@ test.group('public booking availability API', (group) => {
     await open(2) // 2028-02-29 is Tuesday.
     const leap = await read('/api/availability?date=2028-02-29')
     assert.equal(leap.data.localDate, '2028-02-29')
-    assert.equal(leap.data.slots.length, 9)
+    assert.equal(leap.data.slots.length, 18)
     const future = await getJson('/api/availability?date=2099-12-25')
     assert.equal(future.status, 422)
     assert.equal(((await future.json()) as { code: string }).code, 'BOOKING_DATE_OUT_OF_RANGE')
@@ -239,6 +252,13 @@ test.group('public booking availability API', (group) => {
       '?date=2026-1-01',
       '?date=2026-12-25T00:00:00Z',
       '?date=2026-12-25&serviceId=1',
+      '?date=2026-12-25&serviceIds=',
+      '?date=2026-12-25&serviceIds=0',
+      '?date=2026-12-25&serviceIds=1,1',
+      '?date=2026-12-25&serviceIds=1,',
+      '?date=2026-12-25&serviceIds=1&serviceIds=2',
+      '?date=2026-12-25&serviceIds[]=1',
+      '?date=2026-12-25&serviceIds=1,2,3,4,5,6,7,8,9,10,11',
       '?date=2026-12-25&now=2099-01-01',
       '?date=2026-12-25&date=2026-12-26',
       '?date=2026-12-25&date=2026-12-25',
@@ -298,7 +318,7 @@ test.group('public booking availability API', (group) => {
     )
     assert.equal(created.response.status, 200)
     const first = await read()
-    assert.equal(first.data.slots.length, 2)
+    assert.equal(first.data.slots.length, 4)
     const blocked = await postJson(
       '/api/admin/calendar-exceptions',
       { localDate: date, dayBlock: { isBlocked: true } },
@@ -314,7 +334,7 @@ test.group('public booking availability API', (group) => {
     )
     assert.equal(released.response.status, 200)
     const restored = await read()
-    assert.equal(restored.data.slots.length, 2)
+    assert.equal(restored.data.slots.length, 4)
   })
 
   test('the 61st query is 429 with Retry-After while catalogue, customer and admin endpoints remain independent', async () => {

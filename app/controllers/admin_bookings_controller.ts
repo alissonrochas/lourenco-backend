@@ -8,6 +8,16 @@ import AdminBookingService, {
   AdminBookingForbiddenError,
   AdminBookingNotFoundError,
 } from '#services/admin_booking_service'
+import BookingCreationService, {
+  BookingCustomerNotFoundError,
+  BookingSlotUnavailableError,
+} from '#services/booking_creation_service'
+import {
+  BookingServiceUnavailableError,
+  BookingTotalPriceInvalidError,
+} from '#services/booking_services'
+import { BookingHorizonError, horizonResponse } from '#services/public_booking_policy'
+import { createAdminBookingValidator } from '#validators/booking'
 import AdminBookingTransformer from '#transformers/admin_booking_transformer'
 import {
   adminBookingsQueryValidator,
@@ -17,7 +27,10 @@ import {
 
 @inject()
 export default class AdminBookingsController {
-  constructor(private service: AdminBookingService) {}
+  constructor(
+    private service: AdminBookingService,
+    private creation: BookingCreationService
+  ) {}
 
   private failure(ctx: HttpContext, error: unknown) {
     if (error instanceof errors.E_VALIDATION_ERROR)
@@ -30,7 +43,7 @@ export default class AdminBookingsController {
       return ctx.response.forbidden({ message: 'Acesso permitido apenas para administradores.' })
     if (error instanceof AdminBookingConflictError)
       return ctx.response.conflict({
-        message: 'Somente reservas confirmadas ainda não iniciadas podem ser canceladas.',
+        message: 'O estado atual da reserva não permite esta ação. Atualize a agenda.',
       })
     const code = (error as { code?: string })?.code ?? ''
     if (
@@ -70,6 +83,45 @@ export default class AdminBookingsController {
     }
   }
 
+  async store(ctx: HttpContext) {
+    ctx.response.header('Cache-Control', 'no-store')
+    try {
+      const input = await ctx.request.validateUsing(createAdminBookingValidator, {
+        data: ctx.request.body(),
+      })
+      const booking = await this.creation.createForCustomer(input, ctx.auth.use('web').user!.id)
+      ctx.response.status(201)
+      return await ctx.serialize(AdminBookingTransformer.transform(booking))
+    } catch (error) {
+      if (error instanceof BookingTotalPriceInvalidError)
+        return ctx.response.unprocessableEntity({
+          code: 'BOOKING_TOTAL_PRICE_INVALID',
+          message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+        })
+      if (error instanceof BookingHorizonError)
+        return ctx.response.unprocessableEntity(horizonResponse(error))
+      if (
+        error instanceof errors.E_VALIDATION_ERROR ||
+        error instanceof BookingServiceUnavailableError
+      )
+        return ctx.response.unprocessableEntity({
+          message: 'Dados inválidos ou serviço indisponível.',
+        })
+      if (error instanceof BookingCustomerNotFoundError)
+        return ctx.response.notFound({ message: 'Cliente não encontrado.' })
+      const code = (error as { code?: string })?.code
+      if (
+        error instanceof BookingSlotUnavailableError ||
+        code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        code === 'SQLITE_CONSTRAINT_TRIGGER'
+      )
+        return ctx.response.conflict({
+          message: 'Este horário não está mais disponível. Escolha outro.',
+        })
+      return this.failure(ctx, error)
+    }
+  }
+
   async cancel(ctx: HttpContext) {
     ctx.response.header('Cache-Control', 'no-store')
     try {
@@ -86,5 +138,24 @@ export default class AdminBookingsController {
     } catch (error) {
       return this.failure(ctx, error)
     }
+  }
+
+  private async changeCompletion(ctx: HttpContext, action: 'complete' | 'reopen') {
+    ctx.response.header('Cache-Control', 'no-store')
+    try {
+      const params = await adminBookingIdValidator.validate({ id: ctx.params.id })
+      const booking = await this.service[action](Number(params.id), ctx.auth.use('web').user!.id)
+      return await ctx.serialize(AdminBookingTransformer.transform(booking))
+    } catch (error) {
+      return this.failure(ctx, error)
+    }
+  }
+
+  complete(ctx: HttpContext) {
+    return this.changeCompletion(ctx, 'complete')
+  }
+
+  reopen(ctx: HttpContext) {
+    return this.changeCompletion(ctx, 'reopen')
   }
 }

@@ -1,5 +1,5 @@
 import Customer from '#models/customer'
-import { createCustomerValidator } from '#validators/customer'
+import { createCustomerValidator, lookupCustomerValidator } from '#validators/customer'
 import { isValidPhone, normalizePhone } from '#services/phone'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -52,5 +52,19 @@ export default class CustomersController {
 
     response.header('Cache-Control', 'no-store')
     return response.ok({ message: 'Solicitação recebida.' })
+  }
+
+  /** Compatibility response: a phone number does not prove its ownership. */
+  async lookup({ request, response }: HttpContext) {
+    const payload = await request.validateUsing(lookupCustomerValidator, { data: request.body() })
+    if (!isValidPhone(payload.phone)) {
+      return response.unprocessableEntity({
+        message: 'Informe um telefone válido com 10 a 15 dígitos.',
+      })
+    }
+
+    // Never query customer data here: existence, names and legacy matches are private.
+    response.header('Cache-Control', 'no-store')
+    return response.ok({ data: { name: null } })
   }
 }

@@ -19,7 +19,8 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 const policy = new PublicBookingPolicy()
 const now = DateTime.fromISO('2026-12-01T12:00:00Z')
 const input = {
-  serviceId: 1,
+  serviceIds: [1],
+  reviewedServices: [{ id: 1, name: 'Corte preservado', priceCents: 4500, durationMinutes: 45 }],
   localDate: '2026-12-28',
   startsAtMinute: 540,
   name: 'Synthetic contact',
@@ -29,7 +30,7 @@ type Temporary = Awaited<ReturnType<typeof createBookingsDatabase>>
 async function isolated(run: (temp: Temporary, create: BookingCreationService) => Promise<void>) {
   const temp = await createBookingsDatabase('sqlite')
   try {
-    await temp.up()
+    await temp.latest()
     await run(temp, new BookingCreationService(temp.client, () => now))
   } finally {
     await temp.cleanup()
@@ -164,7 +165,8 @@ test.group('public booking quota on isolated real SQLite', () => {
       })
       await service.create({
         ...input,
-        serviceId: 2,
+        serviceIds: [2],
+        reviewedServices: [{ id: 2, name: 'Other service', priceCents: 5000, durationMinutes: 60 }],
         startsAtMinute: 660,
         phone: '(71) 99999-9999',
       })

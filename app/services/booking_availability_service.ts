@@ -5,6 +5,7 @@ import WeeklyOpeningHour from '#models/weekly_opening_hour'
 import WeeklyBreak from '#models/weekly_break'
 import WeeklySlotBlock from '#models/weekly_slot_block'
 import Booking from '#models/booking'
+import { findBookableServices, totalMinutes } from '#services/booking_services'
 import PublicBookingPolicy from '#services/public_booking_policy'
 import DateBlock from '#models/date_block'
 import DateSlotBlock from '#models/date_slot_block'
@@ -18,7 +19,12 @@ import {
 type TransactionSource = {
   transaction<T>(callback: (trx: TransactionClientContract) => Promise<T>): Promise<T>
 }
-export type AvailabilityOptions = { now?: DateTime; client?: TransactionClientContract }
+export type AvailabilityOptions = {
+  now?: DateTime
+  client?: TransactionClientContract
+  /** The total of the chosen services. One slot when omitted. */
+  serviceMinutes?: number
+}
 
 export default class BookingAvailabilityService {
   constructor(
@@ -27,10 +33,20 @@ export default class BookingAvailabilityService {
   ) {}
 
   /** Public admission boundary; internal callers retain unrestricted calendar reads. */
-  async calculatePublic(localDate: string) {
+  async calculatePublic(localDate: string, serviceIds: number[] = []) {
     const now = this.clock()
     const policy = new PublicBookingPolicy().assertDate(localDate, now)
-    const result = await this.calculate(localDate, { now })
+    const result =
+      serviceIds.length === 0
+        ? await this.calculate(localDate, { now })
+        : await this.database.transaction(async (client) => {
+            const services = await findBookableServices(serviceIds, client)
+            return this.calculate(localDate, {
+              now,
+              client,
+              serviceMinutes: totalMinutes(services),
+            })
+          })
     return { ...result, policy }
   }
 
@@ -50,7 +66,7 @@ export default class BookingAvailabilityService {
         dateSlotBlocks: [],
       }
       if (!weekly?.isActive || weekly.opensAtMinute === null || weekly.closesAtMinute === null)
-        return calculateBookingAvailability(localDate, rules, now)
+        return calculateBookingAvailability(localDate, rules, now, options.serviceMinutes)
       const dateBlock = await DateBlock.query({ client })
         .where('localDate', localDate)
         .where('isBlocked', true)
@@ -71,23 +87,30 @@ export default class BookingAvailabilityService {
           .where('isBlocked', true)
           .select(['startsAtMinute', 'isBlocked'])
       }
-      const result = calculateBookingAvailability(localDate, rules, now)
+      const result = calculateBookingAvailability(localDate, rules, now, options.serviceMinutes)
       if (result.slots.length === 0) return result
       // Calendar and occupancy share the same snapshot, including uncommitted writes.
-      // Select only UTC starts (no identity, customer, audit or administrative fields).
+      // Select only UTC limits (no identity, customer, audit or administrative fields).
+      // Compare whole intervals: bookings made before the opening time changed may
+      // start at other minutes, and an appointment may take several slots.
+      const candidates = result.slots.map((slot) => ({
+        slot,
+        start: DateTime.fromISO(slot.startsAtUtc).toMillis(),
+        end: DateTime.fromISO(slot.endsAtUtc).toMillis(),
+      }))
       const occupied = await Booking.query({ client })
         .where('status', 'confirmed')
-        .whereIn(
-          'startsAtUtc',
-          result.slots.map((slot) => DateTime.fromISO(slot.startsAtUtc).toMillis())
-        )
-        .select('startsAtUtc')
-      const starts = new Set(occupied.map((booking) => booking.startsAtUtc))
+        .where('startsAtUtc', '<', candidates[candidates.length - 1].end)
+        .where('endsAtUtc', '>', candidates[0].start)
+        .select(['startsAtUtc', 'endsAtUtc'])
       return {
         ...result,
-        slots: result.slots.filter(
-          (slot) => !starts.has(DateTime.fromISO(slot.startsAtUtc).toMillis())
-        ),
+        slots: candidates
+          .filter(
+            ({ start, end }) =>
+              !occupied.some((booking) => booking.startsAtUtc < end && booking.endsAtUtc > start)
+          )
+          .map(({ slot }) => slot),
       }
     }
     // An external transaction is neither committed nor rolled back by this service.

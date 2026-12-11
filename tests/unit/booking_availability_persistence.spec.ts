@@ -10,7 +10,9 @@ import { createBookingsDatabase } from '#tests/helpers/bookings_database'
 
 const date = '2026-12-28' // Monday: the isolated fixture has 09:00-18:00, lunch and a 10:00 block.
 const now = DateTime.fromISO('2026-01-01T00:00:00Z')
-const baseline = [540, 660, 780, 840, 900, 960, 1020]
+const grid = (from: number, to: number) =>
+  Array.from({ length: (to - from) / 30 + 1 }, (_, index) => from + index * 30)
+const baseline = [540, 570, 660, 690, ...grid(780, 1050)]
 
 async function availableStarts(service: BookingAvailabilityService) {
   const result = await service.calculate(date, { now })
@@ -77,7 +79,7 @@ test.group('booking availability persistence', () => {
       let result = await service.calculate(date, { now })
       assert.deepEqual(
         result.slots.map((slot) => slot.startsAtMinute),
-        [540, 660, 780, 840, 960, 1020]
+        [540, 570, 660, 690, ...grid(780, 870), ...grid(960, 1050)]
       )
       assert.equal(JSON.stringify(result).includes('Private calendar reason'), false)
       await temporary.client.from('date_slot_blocks').update({ is_blocked: 0 })
@@ -87,7 +89,7 @@ test.group('booking availability persistence', () => {
       result = await service.calculate(date, { now })
       assert.deepEqual(
         result.slots.map((slot) => slot.startsAtMinute),
-        [540, 600, 660, 720, 780, 840, 900, 960, 1020]
+        grid(540, 1050)
       )
     })
   })

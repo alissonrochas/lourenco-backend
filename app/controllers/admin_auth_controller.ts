@@ -1,4 +1,5 @@
 import User from '#models/user'
+import { adminSessionPayload } from '#services/admin_session_payload'
 import { loginValidator } from '#validators/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -24,15 +25,7 @@ export default class AdminAuthController {
 
     await auth.use('web').login(user)
 
-    return response.json({
-      ok: true,
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-      },
-    })
+    return response.json(adminSessionPayload(user))
   }
 
   async me({ response, auth }: HttpContext) {
@@ -54,15 +47,7 @@ export default class AdminAuthController {
       })
     }
 
-    return response.json({
-      ok: true,
-      user: {
-        id: user.id,
-        fullName: user.fullName,
-        email: user.email,
-        role: user.role,
-      },
-    })
+    return response.json(adminSessionPayload(user))
   }
 
   async logout({ response, auth, session }: HttpContext) {

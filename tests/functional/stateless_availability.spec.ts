@@ -117,7 +117,7 @@ test.group('stateless availability with instrumented SQLite session store', (gro
     const response = await getJson(path)
     await verifyPublic(response, 200)
     const body = (await response.json()) as { data: { slots: unknown[] } }
-    assert.equal(body.data.slots.length, 2)
+    assert.equal(body.data.slots.length, 4)
   })
 
   test('real booking occupancy is filtered without constructing or persisting a public session', async () => {
@@ -135,7 +135,15 @@ test.group('stateless availability with instrumented SQLite session store', (gro
       isActive: true,
     })
     await new BookingCreationService(db, () => DateTime.fromISO('2026-12-01T00:00:00Z')).create({
-      serviceId: service.id,
+      serviceIds: [service.id],
+      reviewedServices: [
+        {
+          id: service.id,
+          name: service.name,
+          priceCents: service.priceCents,
+          durationMinutes: service.durationMinutes,
+        },
+      ],
       localDate: '2026-12-25',
       startsAtMinute: 540,
       name: 'Privado',
@@ -146,7 +154,7 @@ test.group('stateless availability with instrumented SQLite session store', (gro
     const body = (await response.json()) as { data: { slots: Array<{ startsAtMinute: number }> } }
     assert.deepEqual(
       body.data.slots.map((slot) => slot.startsAtMinute),
-      [600]
+      [570, 600, 630]
     )
   })
 

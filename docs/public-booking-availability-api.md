@@ -1,12 +1,14 @@
 # API pública de consulta de disponibilidade
 
-`GET /api/availability?date=YYYY-MM-DD` permite consultar o calendário sem login ou preparação de CSRF. Usa diretamente BookingAvailabilityService, descrito em [booking-availability-engine.md](booking-availability-engine.md). Nenhuma regra de calendário foi reimplementada no controller.
+`GET /api/availability?date=YYYY-MM-DD&serviceIds=1,2` permite consultar o calendário sem login ou preparação de CSRF. Usa diretamente BookingAvailabilityService, descrito em [booking-availability-engine.md](booking-availability-engine.md). Nenhuma regra de calendário foi reimplementada no controller.
 
 ## Parâmetros
 
-Somente `date`, obrigatório, string canônica com data real do calendário gregoriano, entre os anos 0001 e 9999. Aceita anos bissextos válidos como 2028-02-29; rejeita 2026-02-29, datas impossíveis, espaços, outros formatos, timestamps, objetos e arrays.
+`serviceIds` é opcional: de 1 a 10 IDs distintos, separados por vírgula. Com ele, são retornados somente os inícios em que todos os serviços cabem; sem ele, considera-se um bloco de 30 minutos. Serviço inexistente ou inativo retorna 422 `BOOKING_SERVICE_UNAVAILABLE`.
 
-A query bruta deve conter exatamente uma chave date. Repetições são rejeitadas mesmo com valores iguais, inclusive chaves codificadas equivalentes; chaves desconhecidas são recusadas antes e depois do parser. Não aceita serviceId, duração, now, timezone ou opções administrativas. O instante de referência é exclusivamente do servidor.
+`date` é obrigatório, string canônica com data real do calendário gregoriano, entre os anos 0001 e 9999. Aceita anos bissextos válidos como 2028-02-29; rejeita 2026-02-29, datas impossíveis, espaços, outros formatos, timestamps, objetos e arrays.
+
+A query bruta deve conter exatamente uma chave date e no máximo uma serviceIds. Repetições são rejeitadas mesmo com valores iguais, inclusive chaves codificadas equivalentes; chaves desconhecidas são recusadas antes e depois do parser. Não aceita duração, now, timezone ou opções administrativas. O instante de referência é exclusivamente do servidor.
 
 Não há antecedência mínima ou horizonte de reservas novo. Datas passadas, dias fechados e dias sem configuração são consultas válidas e retornam 200 com slots vazio.
 
@@ -14,7 +16,7 @@ Não há antecedência mínima ou horizonte de reservas novo. Datas passadas, di
 
 Envelope data e Cache-Control: no-store. weekday foi mantido por consistência com o motor: ISO 1–7, segunda a domingo. Os slots omitem a localDate redundante e seguem uma whitelist explícita, independente de eventuais campos futuros do serviço.
 
-Exemplo ilustrativo para um dia cujo funcionamento foi configurado pelo administrador como 09:00–10:00, consultado antes do início:
+Exemplo ilustrativo para um dia cujo funcionamento foi configurado pelo administrador como 09:00–10:00, consultado antes do início com um serviço de 45 minutos:
 
 ```json
 {
@@ -22,7 +24,8 @@ Exemplo ilustrativo para um dia cujo funcionamento foi configurado pelo administ
     "localDate": "2026-12-25",
     "weekday": 5,
     "timezone": "America/Sao_Paulo",
-    "slotDurationMinutes": 60,
+    "slotDurationMinutes": 30,
+    "durationMinutes": 60,
     "slots": [
       {
         "startsAtMinute": 540,
@@ -41,17 +44,18 @@ Exemplo ilustrativo para um dia cujo funcionamento foi configurado pelo administ
 
 Esse exemplo não define expediente padrão nem garante que a data esteja disponível. Sem horários elegíveis, o mesmo contrato retorna slots: [].
 
+- slotDurationMinutes é o intervalo entre os inícios. durationMinutes é o tempo que os serviços ocupam: a soma das durações, arredondada para cima em blocos de 30 minutos (45 ocupa 60; 95 ocupa 120). Cada slot dura durationMinutes.
 - startsAtMinute/endsAtMinute são minutos locais desde meia-noite; 1440 é somente o término 24:00, na próxima data local.
 - startsAtLocal/endsAtLocal são horários de parede sem offset; não devem ser interpretados como UTC. Para instantes inequívocos, usar startsAtUtc/endsAtUtc com Z. Os offsets reais estão nos campos separados, em minutos.
-- America/Sao_Paulo é o fuso da agenda. Não presumir offset constante: o motor resolve o fuso IANA, rejeita fronteiras inexistentes/ambíguas e exige 60 minutos reais.
+- America/Sao_Paulo é o fuso da agenda. Não presumir offset constante: o motor resolve o fuso IANA, rejeita fronteiras inexistentes/ambíguas e exige que o tempo real seja igual a durationMinutes.
 - O início precisa ser estritamente futuro; blocos iniciados ou começando exatamente na referência não aparecem.
 - Pausas e qualquer bloqueio ativo prevalecem. Uma liberação não abre um dia fechado nem anula outros impedimentos.
 
 ## Implementação e privacidade
 
-Controller valida a query com VineJS e o validador de calendário real existente, chama BookingAvailabilityService e serializa com PublicAvailabilityTransformer. O motor permanece intacto: dia da semana, pausas, bloqueios, UTC e passado são calculados somente por ele. Não há serviceId ou consulta de catálogo.
+Controller valida a query com VineJS e o validador de calendário real existente, chama BookingAvailabilityService e serializa com PublicAvailabilityTransformer. Dia da semana, pausas, bloqueios, UTC e passado são calculados somente pelo motor. Com serviceIds, serviços e calendário são lidos na mesma transação. O controller valida a query bruta, porque o parser do Adonis transforma `1,2` em lista.
 
-Não há escrita de configuração, criação de clientes, persistência de disponibilidade ou cache do resultado. Calendário e ocupação usam o mesmo snapshot do serviço; somente os inícios UTC ocupados são consultados, sem dados pessoais. Reservas cancelled não retiram horários. Alterações administrativas passam a afetar consultas seguintes automaticamente, sem reconstrução de cache. O GET dessa rota é sem estado de sessão: não inicializa sessão/autenticação, não gera segredo CSRF nem envia cookies de sessão/XSRF. Os outros endpoints preservam o fluxo original, conforme a estratégia abaixo.
+Não há escrita de configuração, criação de clientes, persistência de disponibilidade ou cache do resultado. Calendário e ocupação usam o mesmo snapshot do serviço; somente os intervalos ocupados são consultados, sem dados pessoais. Reservas cancelled não retiram horários. Alterações administrativas passam a afetar consultas seguintes automaticamente, sem reconstrução de cache. O GET dessa rota é sem estado de sessão: não inicializa sessão/autenticação, não gera segredo CSRF nem envia cookies de sessão/XSRF. Os outros endpoints preservam o fluxo original, conforme a estratégia abaixo.
 
 A resposta JSON não contém motivos administrativos, IDs de configuração, clientes, sessões, tokens, timestamps internos ou detalhes do banco. Razões de fechamento também não são publicadas; slots vazio é suficiente. Erros inesperados são registrados no servidor e convertidos em mensagem pública genérica, sem stack/SQL na resposta.
 

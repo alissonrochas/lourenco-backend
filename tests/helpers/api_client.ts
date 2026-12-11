@@ -27,7 +27,7 @@ export async function getJson(path: string, cookie = '', accept = 'application/j
 }
 
 async function writeJson(
-  method: 'POST' | 'PATCH',
+  method: 'POST' | 'PATCH' | 'DELETE',
   path: string,
   data: unknown,
   cookie = '',
@@ -63,4 +63,8 @@ export function postJson(path: string, data: unknown, cookie = '', accept = 'app
 
 export function patchJson(path: string, data: unknown, cookie = '', accept = 'application/json') {
   return writeJson('PATCH', path, data, cookie, accept)
+}
+
+export function deleteJson(path: string, cookie = '') {
+  return writeJson('DELETE', path, {}, cookie)
 }

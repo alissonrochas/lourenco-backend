@@ -1,3 +1,4 @@
+import { BookingOfferChangedError } from '#services/booking_offer'
 import { internalServerError } from '#services/http_response_policy'
 import { logHttpFailure } from '#services/safe_http_logging'
 import {
@@ -9,9 +10,12 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import { errors } from '@vinejs/vine'
 import BookingCreationService, {
-  BookingServiceUnavailableError,
   BookingSlotUnavailableError,
 } from '#services/booking_creation_service'
+import {
+  BookingServiceUnavailableError,
+  BookingTotalPriceInvalidError,
+} from '#services/booking_services'
 import { createBookingValidator } from '#validators/booking'
 import PublicBookingTransformer from '#transformers/public_booking_transformer'
 
@@ -31,6 +35,17 @@ export default class BookingsController {
       ctx.response.status(201)
       return await ctx.serialize(PublicBookingTransformer.transform(booking))
     } catch (error) {
+      if (error instanceof BookingTotalPriceInvalidError)
+        return ctx.response.unprocessableEntity({
+          code: 'BOOKING_TOTAL_PRICE_INVALID',
+          message: 'O valor total dos serviços excede o limite permitido. Revise a seleção.',
+        })
+      if (error instanceof BookingOfferChangedError)
+        return ctx.response.conflict({
+          code: 'BOOKING_OFFER_CHANGED',
+          message:
+            'Os serviços ou valores foram alterados. Atualize a seleção e revise antes de confirmar novamente.',
+        })
       if (error instanceof BookingHorizonError)
         return ctx.response.unprocessableEntity(horizonResponse(error))
       if (error instanceof BookingQuotaError)
@@ -47,7 +62,12 @@ export default class BookingsController {
           message: 'Dados inválidos ou serviço indisponível.',
         })
       const code = (error as { code?: string })?.code
-      if (error instanceof BookingSlotUnavailableError || code === 'SQLITE_CONSTRAINT_UNIQUE')
+      // UNIQUE: same start. TRIGGER: partial overlap with a confirmed booking.
+      if (
+        error instanceof BookingSlotUnavailableError ||
+        code === 'SQLITE_CONSTRAINT_UNIQUE' ||
+        code === 'SQLITE_CONSTRAINT_TRIGGER'
+      )
         return ctx.response.conflict({
           message: 'Horário indisponível. Consulte os horários novamente.',
         })

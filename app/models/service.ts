@@ -1,6 +1,16 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
 
+export const serviceIcons = [
+  'corte',
+  'barba',
+  'corte-barba',
+  'sobrancelha',
+  'acabamento',
+  'hidratacao',
+] as const
+export type ServiceIcon = (typeof serviceIcons)[number]
+
 export default class Service extends BaseModel {
   @column({ isPrimary: true })
   declare id: number
@@ -10,6 +20,10 @@ export default class Service extends BaseModel {
 
   @column()
   declare description: string | null
+
+  /** The icon chosen in the panel, or null to use one that fits the name. */
+  @column()
+  declare icon: ServiceIcon | null
 
   @column()
   declare priceCents: number

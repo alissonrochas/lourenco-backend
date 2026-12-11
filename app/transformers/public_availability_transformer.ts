@@ -11,6 +11,7 @@ export default class PublicAvailabilityTransformer extends BaseTransformer<
       weekday: this.resource.weekday,
       timezone: this.resource.timezone,
       slotDurationMinutes: this.resource.slotDurationMinutes,
+      durationMinutes: this.resource.durationMinutes,
       policy: {
         minDate: this.resource.policy.minDate,
         maxDate: this.resource.policy.maxDate,

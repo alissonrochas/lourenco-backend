@@ -1,5 +1,17 @@
 # Privacidade do cadastro público de clientes
 
+## Busca do nome pelo telefone
+
+A pedido do proprietário, a página de agendamento preenche o nome de quem já é cliente. `POST /api/customers/lookup` recebe `{ "phone": "71999999999" }` e retorna somente `{ "data": { "name": "Cliente Exemplo" } }`, ou `name: null` quando o telefone não está cadastrado.
+
+- **Consequência:** a busca é uma exceção à proteção contra enumeração descrita abaixo. Quem informa o telefone completo de um cliente vê o nome dele e descobre que ele está cadastrado.
+- Só aceita um telefone completo, de 10 a 15 dígitos, no corpo da requisição. Não há busca parcial, sugestão ou lista de telefones, e nenhum outro campo é retornado.
+- Usa o mesmo cliente que a reserva usaria: primeiro `phoneNormalized`, depois `phone` para cadastros antigos. Não altera nenhum dado.
+- Exige CSRF, responde com `no-store` e aceita 20 consultas por IP a cada 10 minutos, em um limite separado do cadastro. O limite fica na memória de cada processo: reduz as consultas em massa, mas não as impede por completo.
+- O nome não comprova quem está com o telefone e não autoriza consultar, alterar ou cancelar reservas.
+
+O restante deste documento trata de `POST /api/customers`, que continua sem revelar se o telefone está cadastrado.
+
 ## Risco e decisão
 
 `POST /api/customers` é público. Diferenciar telefone novo (201) de telefone existente (409) permite testar se alguém está cadastrado na barbearia. Retornar o modelo completo também divulga campos internos, como ID, `phoneNormalized` e datas. O rate limiting reduz a escala das consultas, mas não elimina essa enumeração.

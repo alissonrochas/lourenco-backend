@@ -20,8 +20,12 @@ function rules(overrides: Partial<AvailabilityRules> = {}): AvailabilityRules {
     ...overrides,
   }
 }
-const starts = (input = rules(), localDate = date, reference = now) =>
-  calculateBookingAvailability(localDate, input, reference).slots.map((slot) => slot.startsAtMinute)
+const starts = (input = rules(), localDate = date, reference = now, minutes = 60) =>
+  calculateBookingAvailability(localDate, input, reference, minutes).slots.map(
+    (slot) => slot.startsAtMinute
+  )
+const grid = (from: number, to: number) =>
+  Array.from({ length: (to - from) / 30 + 1 }, (_, index) => from + index * 30)
 
 test.group('pure booking availability engine', () => {
   test('rejects impossible dates, noncanonical strings and invalid reference instants', () => {
@@ -71,26 +75,49 @@ test.group('pure booking availability engine', () => {
       assert.deepEqual(starts(rules({ weekly })), [])
   })
 
-  test('generates one or multiple complete hour blocks with correct opening and exclusive closing', () => {
+  test('starts every 30 minutes, with correct opening and exclusive closing', () => {
     assert.deepEqual(
       starts(rules({ weekly: { isActive: true, opensAtMinute: 540, closesAtMinute: 600 } })),
       [540]
     )
-    assert.deepEqual(starts(), [540, 600, 660, 720, 780, 840, 900, 960, 1020])
+    assert.deepEqual(starts(), grid(540, 1020))
     assert.deepEqual(
       starts(rules({ weekly: { isActive: true, opensAtMinute: 1380, closesAtMinute: 1440 } })),
       [1380]
     )
   })
 
+  test('candidates start at the opening time and the last one must end by closing', () => {
+    const at = (opensAtMinute: number, closesAtMinute: number) =>
+      starts(rules({ weekly: { isActive: true, opensAtMinute, closesAtMinute } }))
+    assert.deepEqual(at(550, 1080), grid(550, 1000))
+    assert.deepEqual(at(1370, 1439), [1370])
+    assert.deepEqual(at(1380, 1439), [])
+    assert.deepEqual(at(1380, 1440), [1380])
+    assert.deepEqual(at(550, 600), [])
+    assert.deepEqual(at(550, 1438), [])
+  })
+
+  test('full-hour blocks exclude every start they touch', () => {
+    assert.deepEqual(
+      starts(
+        rules({
+          weekly: { isActive: true, opensAtMinute: 550, closesAtMinute: 840 },
+          dateSlotBlocks: [{ startsAtMinute: 600, isBlocked: true }],
+        })
+      ),
+      grid(670, 760)
+    )
+  })
+
   test('any intersection with an active break excludes the entire slot; touching boundaries do not', () => {
     assert.deepEqual(
       starts(rules({ breaks: [{ startsAtMinute: 720, endsAtMinute: 780, isActive: true }] })),
-      [540, 600, 660, 780, 840, 900, 960, 1020]
+      [...grid(540, 660), ...grid(780, 1020)]
     )
     assert.deepEqual(
       starts(rules({ breaks: [{ startsAtMinute: 735, endsAtMinute: 750, isActive: true }] })),
-      [540, 600, 660, 780, 840, 900, 960, 1020]
+      [...grid(540, 660), ...grid(750, 1020)]
     )
     assert.deepEqual(
       starts(rules({ breaks: [{ startsAtMinute: 540, endsAtMinute: 1080, isActive: false }] })),
@@ -106,7 +133,7 @@ test.group('pure booking availability engine', () => {
       ],
       breaks: [{ startsAtMinute: 720, endsAtMinute: 780, isActive: true }],
     })
-    assert.deepEqual(starts(input), [540, 660, 780, 840, 900, 960, 1020])
+    assert.deepEqual(starts(input), [540, 660, ...grid(780, 1020)])
   })
 
   test('a whole-date block dominates released date slots; a released date does not undo weekly blocks', () => {
@@ -120,7 +147,7 @@ test.group('pure booking availability engine', () => {
       starts(
         rules({ dateBlocked: false, weeklySlotBlocks: [{ startsAtMinute: 600, isBlocked: true }] })
       ),
-      [540, 660, 720, 780, 840, 900, 960, 1020]
+      [540, ...grid(660, 1020)]
     )
   })
 
@@ -134,7 +161,7 @@ test.group('pure booking availability engine', () => {
           ],
         })
       ),
-      [540, 600, 660, 720, 780, 840, 960, 1020]
+      [...grid(540, 840), ...grid(960, 1020)]
     )
   })
 
@@ -144,7 +171,7 @@ test.group('pure booking availability engine', () => {
       weeklySlotBlocks: [{ startsAtMinute: 600, isBlocked: true }],
       dateSlotBlocks: [{ startsAtMinute: 900, isBlocked: true }],
     })
-    assert.deepEqual(starts(input), [540, 660, 780, 840, 960, 1020])
+    assert.deepEqual(starts(input), [540, 660, 780, 810, 840, 960, 990, 1020])
     const result = calculateBookingAvailability(date, input, now)
     const instants = result.slots.map((slot) => DateTime.fromISO(slot.startsAtUtc).toMillis())
     assert.deepEqual(
@@ -174,20 +201,21 @@ test.group('pure booking availability engine', () => {
     assert.deepEqual(starts(rules(), date, DateTime.fromISO('2026-12-26T00:00:00Z')), [])
     assert.deepEqual(
       starts(rules(), date, DateTime.fromISO('2026-12-25T12:00:00Z')),
-      [600, 660, 720, 780, 840, 900, 960, 1020]
+      grid(570, 1020)
     )
     assert.deepEqual(
       starts(rules(), date, DateTime.fromISO('2026-12-25T12:30:00Z')),
-      [600, 660, 720, 780, 840, 900, 960, 1020]
+      grid(600, 1020)
     )
     assert.deepEqual(starts(rules(), date, DateTime.fromISO('2026-12-25T11:59:59.999Z')), starts())
     assert.deepEqual(starts(rules(), date, DateTime.fromISO('2026-12-25T21:00:00Z')), [])
   })
 
-  test('result exposes local wall times, UTC instants and actual offsets without service duration', () => {
-    const result = calculateBookingAvailability(date, rules(), now)
+  test('result exposes local wall times, UTC instants and actual offsets', () => {
+    const result = calculateBookingAvailability(date, rules(), now, 60)
     assert.equal(result.timezone, 'America/Sao_Paulo')
-    assert.equal(result.slotDurationMinutes, 60)
+    assert.equal(result.slotDurationMinutes, 30)
+    assert.equal(result.durationMinutes, 60)
     assert.deepEqual(result.slots[0], {
       localDate: date,
       startsAtMinute: 540,
@@ -217,7 +245,8 @@ test.group('pure booking availability engine', () => {
       const result = calculateBookingAvailability(
         localDate,
         input,
-        DateTime.fromISO('2026-01-01T00:00:00Z')
+        DateTime.fromISO('2026-01-01T00:00:00Z'),
+        60
       )
       assert.equal(result.slots[0].endsAtLocal, `${nextDate}T00:00:00.000`)
       assert.equal(result.slots[0].localDate, localDate)
@@ -228,11 +257,12 @@ test.group('pure booking availability engine', () => {
     const result = calculateBookingAvailability(
       '2018-11-04',
       rules({ weekly: { isActive: true, opensAtMinute: 0, closesAtMinute: 180 } }),
-      DateTime.fromISO('2018-01-01T00:00:00Z')
+      DateTime.fromISO('2018-01-01T00:00:00Z'),
+      60
     )
     assert.deepEqual(
       result.slots.map((slot) => slot.startsAtMinute),
-      [60, 120]
+      [60, 90, 120]
     )
     assert.equal(result.slots[0].startOffsetMinutes, -120)
     assert.equal(result.slots[0].startsAtUtc, '2018-11-04T03:00:00.000Z')
@@ -242,11 +272,12 @@ test.group('pure booking availability engine', () => {
     const result = calculateBookingAvailability(
       '2019-02-16',
       rules({ weekly: { isActive: true, opensAtMinute: 1260, closesAtMinute: 1440 } }),
-      DateTime.fromISO('2019-01-01T00:00:00Z')
+      DateTime.fromISO('2019-01-01T00:00:00Z'),
+      60
     )
     assert.deepEqual(
       result.slots.map((slot) => slot.startsAtMinute),
-      [1260]
+      [1260, 1290]
     )
     const next = calculateBookingAvailability(
       '2019-02-17',
@@ -254,6 +285,23 @@ test.group('pure booking availability engine', () => {
       DateTime.fromISO('2019-01-01T00:00:00Z')
     )
     assert.equal(next.slots[0].startOffsetMinutes, -180)
+  })
+
+  test('an appointment takes whole 30-minute slots and is offered only where they all fit', () => {
+    const input = rules({
+      weekly: { isActive: true, opensAtMinute: 540, closesAtMinute: 720 },
+      breaks: [{ startsAtMinute: 630, endsAtMinute: 660, isActive: true }],
+    })
+    const at = (minutes: number) => starts(input, date, now, minutes)
+    // Free: 09:00-10:30 and 11:00-12:00.
+    for (const minutes of [1, 15, 30]) assert.deepEqual(at(minutes), [540, 570, 600, 660, 690])
+    for (const minutes of [31, 45, 60]) assert.deepEqual(at(minutes), [540, 570, 660])
+    for (const minutes of [61, 90]) assert.deepEqual(at(minutes), [540])
+    assert.deepEqual(at(95), [])
+    const result = calculateBookingAvailability(date, input, now, 45)
+    assert.equal(result.durationMinutes, 60)
+    assert.equal(result.slots[0].endsAtMinute, 600)
+    assert.equal(calculateBookingAvailability(date, input, now).durationMinutes, 30)
   })
 
   test('calendar calculations never mutate supplied rules or reference instant', () => {

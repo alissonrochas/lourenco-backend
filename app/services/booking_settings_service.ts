@@ -1,5 +1,6 @@
 import { assertCalendarPrecondition, calendarTag } from '#services/calendar_precondition'
 import { DateTime } from 'luxon'
+import { validBreak, validOpeningHours } from '#services/booking_availability_engine'
 import { protectWeeklyBookings } from '#services/booking_calendar_protection'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -44,16 +45,7 @@ export function assertValidScheduleDay(day: ScheduleDay) {
       fail()
     return
   }
-  if (
-    !Number.isInteger(opens) ||
-    !Number.isInteger(closes) ||
-    opens < 0 ||
-    closes > 1440 ||
-    opens >= closes ||
-    opens % 60 !== 0 ||
-    closes % 60 !== 0
-  )
-    fail()
+  if (!validOpeningHours(opens, closes)) fail()
   const activeBreaks = day.breaks
     .filter((item) => item.isActive)
     .sort((a, b) => a.startsAtMinute - b.startsAtMinute)
@@ -63,9 +55,7 @@ export function assertValidScheduleDay(day: ScheduleDay) {
       item.startsAtMinute < opens ||
       item.endsAtMinute > closes ||
       item.startsAtMinute < previousEnd ||
-      item.startsAtMinute >= item.endsAtMinute ||
-      item.startsAtMinute % 60 !== 0 ||
-      item.endsAtMinute % 60 !== 0
+      !validBreak(item.startsAtMinute, item.endsAtMinute)
     )
       fail()
     previousEnd = item.endsAtMinute
@@ -162,15 +152,14 @@ export default class BookingSettingsService {
         // Explicitly supplied children must fit, even if marked inactive. Historical
         // inactive children are retained when opening hours shrink.
         for (const input of [...(patch.breaks ?? []), ...(patch.slotBlocks ?? [])]) {
-          const end = 'endsAtMinute' in input ? input.endsAtMinute : input.startsAtMinute + 60
+          const isBreak = 'endsAtMinute' in input
+          const end = isBreak ? input.endsAtMinute : input.startsAtMinute + 60
           if (
             day.opensAtMinute === null ||
             day.closesAtMinute === null ||
             input.startsAtMinute < day.opensAtMinute ||
             end > day.closesAtMinute ||
-            input.startsAtMinute >= end ||
-            input.startsAtMinute % 60 !== 0 ||
-            end % 60 !== 0
+            !(isBreak ? validBreak(input.startsAtMinute, end) : input.startsAtMinute % 60 === 0)
           )
             throw new InvalidBookingSettingsError()
         }
