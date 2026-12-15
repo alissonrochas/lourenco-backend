@@ -1,5 +1,17 @@
 import app from '@adonisjs/core/services/app'
+import env from '#start/env'
+import { isAbsolute } from 'node:path'
 import { defineConfig } from '@adonisjs/lucid'
+
+const databasePath = env.get('SQLITE_DATABASE_PATH')
+if (
+  !app.inTest &&
+  ((app.inProduction && !databasePath) ||
+    (databasePath !== undefined &&
+      (!isAbsolute(databasePath) || databasePath.trim() !== databasePath)))
+) {
+  throw new Error('SQLITE_DATABASE_PATH must be an absolute path (required in production)')
+}
 
 const dbConfig = defineConfig({
   /**
@@ -18,7 +30,7 @@ const dbConfig = defineConfig({
         /**
          * Database file location.
          */
-        filename: app.inTest ? ':memory:' : app.tmpPath('db.sqlite3'),
+        filename: app.inTest ? ':memory:' : (databasePath ?? app.tmpPath('db.sqlite3')),
       },
 
       /**
@@ -39,7 +51,7 @@ const dbConfig = defineConfig({
       },
 
       schemaGeneration: {
-        enabled: true,
+        enabled: app.inDev,
         rulesPaths: ['./database/schema_rules.js'],
       },
     },
