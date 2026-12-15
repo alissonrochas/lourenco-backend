@@ -24,3 +24,15 @@ yarn-error.log
 
 # Platform specific
 .DS_Store
+
+# Environment variants must never contain production secrets in Git.
+.env.*
+!.env.example
+!.env.test
+
+# Persistent databases/backups live outside source and releases.
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*

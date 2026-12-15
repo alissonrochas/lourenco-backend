@@ -1,0 +1,18 @@
+[Unit]
+Description=Consistent local SQLite snapshot (offsite transfer is configured separately)
+[Service]
+Type=oneshot
+User=lourenco
+Group=lourenco
+WorkingDirectory=/srv/lourenco/current/backend
+EnvironmentFile=/etc/lourenco/backend.env
+Environment=BACKUP_DIRECTORY=/var/backups/lourenco
+ExecStart=/usr/bin/node deploy/backup-run.mjs
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+# SQLite read-only backup can still need the database's WAL shared-memory files.
+ReadWritePaths=/var/lib/lourenco /var/backups/lourenco
+TimeoutStartSec=120

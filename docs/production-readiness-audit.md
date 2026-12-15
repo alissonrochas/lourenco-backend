@@ -1,3 +1,5 @@
+> Atualização de 15/12/2026: o diagnóstico atual e o plano operacional estão em [production-launch-plan.md](production-launch-plan.md). O conteúdo abaixo preserva a auditoria histórica e suas evidências; não representa o estado atual completo.
+
 # Auditoria de segurança e preparação para produção — Etapa 9
 
 > Etapa 10.5 / R07: **bootstrap CSRF limitado nesta proposta, pendente de revisão/integração**. GET/HEAD /api/csrf recebe quota de 10/IP/min antes de sessão/Shield. Prova isolada: 20 requisições independentes passaram de 20 para 10 sessões; recusas sem operações de store. 338 testes backend e 44 E2E reais aprovados, typecheck/lint/build aprovados. Evidências, impacto de NAT e limites em [anonymous-session-amplification-r07.md](anonymous-session-amplification-r07.md). Outras rotas stateful ainda podem criar sessões: não é uma mitigação global, nem validação da borda de produção.

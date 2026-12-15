@@ -115,6 +115,7 @@ export default defineConfig({
   |
   */
   metaFiles: [
+    { pattern: 'deploy/*.mjs', reloadServer: false },
     {
       pattern: 'resources/views/**/*.edge',
       reloadServer: false,

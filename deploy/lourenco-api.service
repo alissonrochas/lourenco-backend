@@ -1,0 +1,29 @@
+[Unit]
+Description=Lourenco API (single instance)
+After=network.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+User=lourenco
+Group=lourenco
+WorkingDirectory=/srv/lourenco/current/backend
+EnvironmentFile=/etc/lourenco/backend.env
+ExecStart=/usr/bin/node bin/server.js
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lourenco
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
