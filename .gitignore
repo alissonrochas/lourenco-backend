@@ -36,3 +36,6 @@ yarn-error.log
 *.sqlite3-*
 *.db
 *.db-*
+
+# Tracked history stays in Git; exclude archive from automatic source discovery.
+development-history/
