@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict'
+import { fileURLToPath } from 'node:url'
+import { writeFileSync } from 'node:fs'
+import { BaseCommand } from '@adonisjs/core/ace'
+import app from '@adonisjs/core/services/app'
+import db from '@adonisjs/lucid/services/db'
+import { DateTime } from 'luxon'
+import User from '#models/user'
+import Service from '#models/service'
+import BookingSetting from '#models/booking_setting'
+import WeeklyOpeningHour from '#models/weekly_opening_hour'
+import WeeklyBreak from '#models/weekly_break'
+import WeeklySlotBlock from '#models/weekly_slot_block'
+import DateBlock from '#models/date_block'
+import DateSlotBlock from '#models/date_slot_block'
+import BookingCreationService from '#services/booking_creation_service'
+import AdminBookingService from '#services/admin_booking_service'
+
+export default class ManualDemo extends BaseCommand {
+  static commandName = 'manual:demo'
+  static description = 'Populate only the isolated local manual-testing database, once'
+  static options = { startApp: true }
+  async run() {
+    const root = fileURLToPath(new URL('../', import.meta.url)).replace(/\/$/, '')
+    assert.equal(root, '/home/sid/.local/share/lourenco-manual/backend')
+    assert.equal(app.config.get('database.connections.sqlite.connection.filename'), `${root}/tmp/db.sqlite3`)
+    assert.equal(await Service.query().first(), null, 'Demo already initialized: never overwrite manual changes')
+    const admin = await User.findByOrFail('email', 'admin@lourenco.local.test')
+    assert.equal(admin.role, 'admin')
+    await BookingSetting.create({ id: 1, timezone: 'America/Sao_Paulo', slotDurationMinutes: 60 })
+    const services = await Service.createMany([
+      { name: 'Corte clássico — demonstração', description: 'Serviço fictício para testar o agendamento.', priceCents: 4500, durationMinutes: 45, isActive: true },
+      { name: 'Barba — demonstração', description: 'Acabamento e cuidado. Dados de teste.', priceCents: 3000, durationMinutes: 30, isActive: true },
+      { name: 'Corte e barba — demonstração', description: 'Combinação fictícia. O MVP utiliza blocos de 60 minutos.', priceCents: 7000, durationMinutes: 60, isActive: true },
+      { name: 'Serviço inativo — demonstração', description: 'Visível apenas na gestão para testar reativação.', priceCents: 2500, durationMinutes: 30, isActive: false },
+    ])
+    for (let weekday = 1; weekday <= 7; weekday++) {
+      const day = await WeeklyOpeningHour.create({ weekday, isActive: true, opensAtMinute: 540, closesAtMinute: 1080 })
+      await WeeklyBreak.create({ weeklyOpeningHourId: day.id, startsAtMinute: 720, endsAtMinute: 780, isActive: true })
+      await WeeklySlotBlock.create({ weeklyOpeningHourId: day.id, startsAtMinute: 960, isBlocked: true })
+    }
+    const today = DateTime.now().setZone('America/Sao_Paulo').startOf('day')
+    await DateBlock.create({ localDate: today.plus({ days: 7 }).toISODate()!, isBlocked: true, reason: 'Fechamento fictício para teste manual' })
+    await DateSlotBlock.create({ localDate: today.plus({ days: 2 }).toISODate()!, startsAtMinute: 600, isBlocked: true, reason: 'Intervalo excepcional fictício' })
+    // Seed-only clock: allow synthetic appointments earlier today for history testing.
+    // The running application keeps its original real clock and all booking policies.
+    const create = new BookingCreationService(db, () => today)
+    const entries = [{ offset: 0, minute: 540 }, { offset: 0, minute: 660 }, { offset: 0, minute: 840 }, { offset: 1, minute: 540 }, { offset: 1, minute: 660 }, { offset: 1, minute: 840 }, { offset: 2, minute: 540 }, { offset: 3, minute: 780 }]
+    const bookings = []
+    for (const [index, entry] of entries.entries()) {
+      const booking = await create.create({ serviceId: services[index % 3].id, localDate: today.plus({ days: entry.offset }).toISODate()!, startsAtMinute: entry.minute, name: `Cliente fictício ${index + 1}`, phone: String(71988001001 + index) })
+      bookings.push({ id: booking.id, date: booking.localDate, minute: booking.startsAtMinute })
+    }
+    await new AdminBookingService().cancel(bookings[4].id, 'Cancelamento fictício para testar histórico e auditoria', admin.id)
+    writeFileSync(`${root}/../demo-data.json`, JSON.stringify({ today: today.toISODate(), tomorrow: today.plus({ days: 1 }).toISODate(), closedDate: today.plus({ days: 7 }).toISODate(), services: 4, bookings }, null, 2))
+    this.logger.success('Demo isolated: 4 services, 7 weekly days, lunch, weekly/date blocks, 8 bookings (1 cancelled).')
+  }
+}

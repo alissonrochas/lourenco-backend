@@ -1,0 +1,38 @@
+# Dependencies and AdonisJS build
+node_modules
+build
+tmp/*
+!tmp/.gitkeep
+
+# Secrets
+.env
+.env.local
+.env.production.local
+.env.development.local
+
+# Frontend assets compiled code
+public/assets
+
+# Build tools specific
+npm-debug.log
+yarn-error.log
+
+# Editors specific
+.fleet
+.idea
+.vscode
+
+# Platform specific
+.DS_Store
+
+# Environment variants must never contain production secrets in Git.
+.env.*
+!.env.example
+!.env.test
+
+# Persistent databases/backups live outside source and releases.
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*

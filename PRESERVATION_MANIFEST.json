@@ -1,0 +1,1135 @@
+{
+  "date": "2026-12-15",
+  "scope": "development code only; no private configuration/databases",
+  "sources": [
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-00/package-lock.json",
+      "sha256": "d8e6ed28d9d4fc9bbc754bdb4bc3048756d59a000d85c5819656939c409dbd65",
+      "original_sha256": "d8e6ed28d9d4fc9bbc754bdb4bc3048756d59a000d85c5819656939c409dbd65",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-00/types/better_sqlite3.d.ts.source",
+      "sha256": "06528a822b9698ddac6d0cb8d7e9126e82e4792c0ecca5b7a514bf853f55e2d4",
+      "original_sha256": "06528a822b9698ddac6d0cb8d7e9126e82e4792c0ecca5b7a514bf853f55e2d4",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-07/commands/manual_demo.ts.source",
+      "sha256": "2cf58c2983859cc042f73996ff6ae6834b3dbdac0a681ae32a3a95ee8588bc8e",
+      "original_sha256": "2cf58c2983859cc042f73996ff6ae6834b3dbdac0a681ae32a3a95ee8588bc8e",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/.gitignore.source",
+      "sha256": "f566aeecad6f1cb10012d5371e20e7957f853fd8cdc83f70a58b44b453cdaf64",
+      "original_sha256": "f566aeecad6f1cb10012d5371e20e7957f853fd8cdc83f70a58b44b453cdaf64",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/adonisrc.ts.source",
+      "sha256": "bd5fe3a0d3b6e145112c2153c119e55c3eeca09cea6165d11d89024a7e0f23e1",
+      "original_sha256": "bd5fe3a0d3b6e145112c2153c119e55c3eeca09cea6165d11d89024a7e0f23e1",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/config/database.ts.source",
+      "sha256": "be5feef7552d92223d3a2f8ecb888a7e828a2d94c1dd1d9112ce2a6486148fa9",
+      "original_sha256": "be5feef7552d92223d3a2f8ecb888a7e828a2d94c1dd1d9112ce2a6486148fa9",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/docs/production-readiness-audit.md",
+      "sha256": "9de48e8e95409ec3131d9f94f8c452b47f9f859b6ed51f61664ae3e62237f3de",
+      "original_sha256": "9de48e8e95409ec3131d9f94f8c452b47f9f859b6ed51f61664ae3e62237f3de",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/start/env.ts.source",
+      "sha256": "8ac0488e89197ff908ef0b3ae6efdb21d04ae32d5488dd0982bb746955a75799",
+      "original_sha256": "8ac0488e89197ff908ef0b3ae6efdb21d04ae32d5488dd0982bb746955a75799",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/start/kernel.ts.source",
+      "sha256": "b87f15df67f764a186a197a4469db0184041ccd393cae8ff90d7ea591422ebb3",
+      "original_sha256": "b87f15df67f764a186a197a4469db0184041ccd393cae8ff90d7ea591422ebb3",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/.github/workflows/ci.yml",
+      "sha256": "71dad07a1ed1d1bc6836b390cfc461965e4737dcb472a8f61a6abed87481b578",
+      "original_sha256": null,
+      "redacted": true,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/app/middleware/health_middleware.ts.source",
+      "sha256": "e37ef15a5518502437be75725af0cdcdbe13345991bac4e2dd5b8abd8f4fa774",
+      "original_sha256": "e37ef15a5518502437be75725af0cdcdbe13345991bac4e2dd5b8abd8f4fa774",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/deploy/backup-run.mjs.source",
+      "sha256": "8969f3f5982e033f0e0a65e85a7216aacacd0379c6d535bd4a83a84de10dd455",
+      "original_sha256": "8969f3f5982e033f0e0a65e85a7216aacacd0379c6d535bd4a83a84de10dd455",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/deploy/sqlite-copy.mjs.source",
+      "sha256": "d14815bbf3f95ee3d5a24c13c04c51e90ac43ae5dded2351c9025524442028ac",
+      "original_sha256": "d14815bbf3f95ee3d5a24c13c04c51e90ac43ae5dded2351c9025524442028ac",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/docs/production-launch-plan.md",
+      "sha256": "4aa3b818da599d021fc307c56990b6aebfd3300c8546af7342d05a9117a00818",
+      "original_sha256": "4aa3b818da599d021fc307c56990b6aebfd3300c8546af7342d05a9117a00818",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/tests/functional/health.spec.ts.source",
+      "sha256": "3a09d3acfaa76b76ec85f5c9d9b34b99867ea2c2262e0f4072d2864d61764619",
+      "original_sha256": "3a09d3acfaa76b76ec85f5c9d9b34b99867ea2c2262e0f4072d2864d61764619",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/worktrees/backend-worktree-11/tests/unit/sqlite_copy.spec.ts.source",
+      "sha256": "b3763692faee73693f032368e1b4f65aa6209ccc7514855f0b4c762416167162",
+      "original_sha256": "b3763692faee73693f032368e1b4f65aa6209ccc7514855f0b4c762416167162",
+      "redacted": false,
+      "purpose": "uncommitted-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/not_found-VEsKQhvy.js.source",
+      "sha256": "0e0a12521cab094ec5c3d773df2522c93e00aae00cdf568ccb039f3733131da8",
+      "original_sha256": "0e0a12521cab094ec5c3d773df2522c93e00aae00cdf568ccb039f3733131da8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/home-Cq93Rzno.js.source",
+      "sha256": "f91cfe3804928749b3765cdb57ae40ef9c69d7901d33612e58194ce310f35827",
+      "original_sha256": "f91cfe3804928749b3765cdb57ae40ef9c69d7901d33612e58194ce310f35827",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/auth-b3yua7gZ.js.source",
+      "sha256": "c6eb8178cae78caf53b3efaa2a4c598958df76f73e5f9c2c86287dbdd1b30e47",
+      "original_sha256": "c6eb8178cae78caf53b3efaa2a4c598958df76f73e5f9c2c86287dbdd1b30e47",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/login-CyKCtNnC.js.source",
+      "sha256": "6823a1810496f5af685558e8d768b9ebd9df784417f6df7aef06cf1ba08617ab",
+      "original_sha256": "6823a1810496f5af685558e8d768b9ebd9df784417f6df7aef06cf1ba08617ab",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/theme_toggle-Bg0TTPuL.js.source",
+      "sha256": "798c48f229e28409b168f5a0cbb957295e41e379a20641232da06ed5fae3f809",
+      "original_sha256": "798c48f229e28409b168f5a0cbb957295e41e379a20641232da06ed5fae3f809",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/dashboard-CBAER4gZ.js.source",
+      "sha256": "72a18343e03830a95f01b1924c8e9b77868c6faa4104e88bc2ef3ffa35c05b4f",
+      "original_sha256": "72a18343e03830a95f01b1924c8e9b77868c6faa4104e88bc2ef3ffa35c05b4f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/signup-C-QgVXJ1.js.source",
+      "sha256": "0bf68ef355395bcb7353656c7d1740cf15707aec1f2880a1615d38d3ad0b6acc",
+      "original_sha256": "0bf68ef355395bcb7353656c7d1740cf15707aec1f2880a1615d38d3ad0b6acc",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/server_error-628OY0Qk.js.source",
+      "sha256": "c5ef1e76bc4e0e50823c6eac91c2aa22ab37221a847e01f27c2585fc4ba44f5a",
+      "original_sha256": "c5ef1e76bc4e0e50823c6eac91c2aa22ab37221a847e01f27c2585fc4ba44f5a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/marketing-BX9wX1VA.js.source",
+      "sha256": "ab3454a49ff84771a6a96e7194634dc892b0abed14a4bb18cc2a5a0eb2ff5289",
+      "original_sha256": "ab3454a49ff84771a6a96e7194634dc892b0abed14a4bb18cc2a5a0eb2ff5289",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-00/public/assets/app-Dq_6qfQo.js.source",
+      "sha256": "887c81e5c75a280362e6bd5dbd1b14d87825dc4089e855ddb765e763df0dc5eb",
+      "original_sha256": "887c81e5c75a280362e6bd5dbd1b14d87825dc4089e855ddb765e763df0dc5eb",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-01/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-02/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-05/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-06/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-08/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-09/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-11/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-12/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-13/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/marketing-Dn91ZdRq.js.source",
+      "sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "original_sha256": "02a388cdfa8cd2f5565dd9567abd05a47a93d8c1203b7caec03adcca4ca476ff",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/app-DtDlKd6L.css.source",
+      "sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "original_sha256": "9a6578f7b19a43b6e49425cbab86fc81f21971a5dfb69379ffd72f5aa86c5cc1",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/not_found-BCE9OP3k.js.source",
+      "sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "original_sha256": "87a1d804b3f4107ea2a47c3726b5f940b02c5c1dedd8e032f194115310e9de15",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/app-CVWQtHvM.js.source",
+      "sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "original_sha256": "365c867fccb787fe03c2ff90b99fd013e03f157a3ecfa9d4223028fc636cc96f",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/server_error-C9J4o2lB.js.source",
+      "sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "original_sha256": "04cb48a44d867d4b50a1358a0bd32711424e3ab7b44a96156d8de04582da6e8a",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/signup-CLPghDn6.js.source",
+      "sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "original_sha256": "c9fa5f6e7e4ab2f196c5058e132d222e0a7efc15756fcd766017ae08c4e17b83",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/login-DuRP3c4_.js.source",
+      "sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "original_sha256": "832f2d0271ae7755bbe673fd7146fc25a206b19dd070a1751b5a4bc89e601e1e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/theme_toggle-Ducdtlh2.js.source",
+      "sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "original_sha256": "22c9e82ce3c19cb40d0806ec220ceda51f188632b804e25326ffe4f8fdfd83c2",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/auth-Cx60wdj2.js.source",
+      "sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "original_sha256": "9c8674d673ea4445bb1d43b62f8316b30c5f7b52f698dde266215c7afb96cf99",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/dashboard-CJdXu1XX.js.source",
+      "sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "original_sha256": "aa4034d0927fb1b67c99e24d696ff37d2a4f47851beefa54be7d924bfad9607e",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    },
+    {
+      "repo": "backend",
+      "path": "development-history/ignored/backend-worktree-14/public/assets/home-OSc1TLB1.js.source",
+      "sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "original_sha256": "2992f5186ef634585fd1d971ddb6ca633892153e1e9c953d51bb9613b233fac8",
+      "redacted": false,
+      "purpose": "ignored-development-source"
+    }
+  ],
+  "historical_refs": [
+    {
+      "repo": "backend",
+      "sha": "de1c8c8d11718cd7d295a2dbd827dcdceaf3b7b9",
+      "branch": "preserve/2026-12-15/local/fix/public-booking-service-review",
+      "purpose": "local-branch-head"
+    },
+    {
+      "repo": "backend",
+      "sha": "19809031c533aadfa188eabd583bc12f0bffa133",
+      "branch": "preserve/2026-12-15/unreferenced/19809031c533",
+      "purpose": "unreferenced-local-commit"
+    },
+    {
+      "repo": "backend",
+      "sha": "638396a9b09bdef27c5d17c4a2935fb0c91db05b",
+      "branch": "preserve/2026-12-15/unreferenced/638396a9b09b",
+      "purpose": "unreferenced-local-commit"
+    },
+    {
+      "repo": "backend",
+      "sha": "b63ce2654c8cb9fb691271b24caf99666540ae27",
+      "branch": "preserve/2026-12-15/unreferenced/b63ce2654c8c",
+      "purpose": "unreferenced-local-commit"
+    },
+    {
+      "repo": "backend",
+      "sha": "cfa5c7b4e7c8b87420ccf889b89c39836f54a73a",
+      "branch": "preserve/2026-12-15/unreferenced/cfa5c7b4e7c8",
+      "purpose": "unreferenced-local-commit"
+    }
+  ],
+  "excluded": "Real env, credentials, tokens, database contents, browser sessions/traces, logs and reproducible installed/generated files. No secrets can be recovered from this branch."
+}

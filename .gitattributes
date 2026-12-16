@@ -1,0 +1,3 @@
+
+# Historical sources retain original bytes; whitespace is data in saved patches.
+development-history/** -text -whitespace
